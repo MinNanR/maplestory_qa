@@ -1,0 +1,10 @@
+{"case_id": "hop-blackmage-origin-bind-to-zero-01", "turn": 0, "hop2": {"queries": ["Bind"], "expect_doc_ids": ["utility-related"]}, "note": ""}
+{"case_id": "hop-formulas-arcanepitch-to-luminous-01", "turn": 0, "hop2": {"queries": ["Arcane Pitch"], "expect_doc_ids": ["skill_luminous"]}, "note": "第二跳查询夜光法师的 Arcane Pitch 技能"}
+{"case_id": "hop-formulas-truesight-to-dawn-warrior-01", "turn": 0, "hop2": {"queries": ["True Sight"], "expect_doc_ids": ["skill_dawn-warrior"]}, "note": "魂骑士真理之眼减元素抗性"}
+{"case_id": "hop-kalos-heavensdoor-to-bishop-01", "turn": 0, "hop2": {"queries": ["Heaven's Door"], "expect_doc_ids": ["skill_bishop"]}, "note": "主要讲的是主教的天堂之门技能，但是大概率查不到，因为原文没有说这是主教的技能"}
+{"case_id": "hop-patch-hexa-to-kinesis-01", "turn": 0, "hop2": {"queries": ["Afterimage of the Otherworld"], "expect_doc_ids": ["skill_kinesis"]}, "note": ""}
+{"case_id": "hop-patch-shine-to-sia-erel-01", "turn": 0, "hop2": {"queries": ["Tree of Stars"], "expect_doc_ids": ["skill_sia-astelle"]}, "note": ""}
+{"case_id": "hop-seren-holyfountain-to-bishop-01", "turn": 0, "hop2": {"queries": ["Holy Fountain"], "expect_doc_ids": ["skill_bishop"]}, "note": "主教的泉水技能，但是大概率查不到，原文说的技能是通用版的 Decent Holy Fountain，查哪个文档都有。并且知识库这里有错误，泉水不能无视80%减疗"}
+{"case_id": "hop-utility-attackspeed-to-bow-master-01", "turn": 0, "hop2": {"queries": ["Quiver Cartridge"], "expect_doc_ids": ["skill_bow-master"]}, "note": "查到神射的技能然后查暴风主攻"}
+{"case_id": "hop-utility-bind-to-zero-shadow-rain-01", "turn": 0, "hop2": {"queries": ["Shadow Rain"], "expect_doc_ids": ["skill_zero"]}, "note": "主要讲的是神子的雨印技能"}
+{"case_id": "hop-utility-cdr-to-dawn-warrior-01", "turn": 0, "hop2": {"queries": ["Blazing Assault", "Luster Charge", "Flare Slash"], "expect_doc_ids": ["skill_dawn-warrior"]}, "note": "第二跳检索魂骑士的技能"}

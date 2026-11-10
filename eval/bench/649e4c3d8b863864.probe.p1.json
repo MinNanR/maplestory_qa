@@ -1,0 +1,8026 @@
+{
+  "bench_version": 1,
+  "generated_at": "2026-11-10T17:27:44",
+  "input": "p1",
+  "ledger": {
+    "anchors": {
+      "ok": 71,
+      "straddle": 0,
+      "unreachable": 0
+    },
+    "chunks": 5066,
+    "docs": 62,
+    "no_text": []
+  },
+  "meta": {
+    "cases_count": 74,
+    "cases_hash": "649e4c3d8b863864",
+    "code_hash": "219067f595d743b0",
+    "git_commit": "f038459",
+    "git_commit_count": "4",
+    "git_dirty": true,
+    "git_status_hash": "daab1bcd28af9dc6",
+    "platform": "win32",
+    "pricing": {
+      "llm_price_cached_per_mtok": 0.02,
+      "llm_price_input_per_mtok": 1.0,
+      "llm_price_output_per_mtok": 4.0
+    },
+    "prompt_hash": "0b70f30b1fd71446",
+    "python": "3.13.9",
+    "settings": {
+      "answer_turns_projection": 6,
+      "chunk_max_chars": 2500,
+      "chunk_min_chars": 300,
+      "chunk_top_k": 6,
+      "knowledge_max_chars": 6000,
+      "knowledge_pool_max_docs": 6,
+      "llm_base_url": "https://api.deepseek.com",
+      "llm_model": "deepseek-flash",
+      "llm_provider": "deepseek",
+      "llm_stream_include_usage": true,
+      "max_chars_per_tool_call": 6000,
+      "max_prompt_chars": 102400,
+      "max_tool_chars": 60000,
+      "max_tool_chars_projection": 100000,
+      "max_tool_rounds": 8,
+      "max_wall_s": 180,
+      "retrieval_top_docs": 15,
+      "tool_timeout_s": 20
+    }
+  },
+  "mode": "probe",
+  "params": {
+    "bm25": {
+      "b": 0.75,
+      "k1": 1.5
+    },
+    "chunk_max_chars": 2500,
+    "chunk_min_chars": 300,
+    "chunk_min_score": 0.0,
+    "chunk_top_k": 6,
+    "knowledge_max_chars": 6000,
+    "knowledge_pool_max_docs": 6,
+    "ks": [
+      1,
+      3,
+      5,
+      10,
+      20,
+      24
+    ],
+    "nav_docs": 3,
+    "retrieval_top_docs": 15,
+    "tokenize": "cjk_char"
+  },
+  "retrievers": {
+    "chunk_global": {
+      "by_category": {
+        "alias_typo": {
+          "anchor_hit": {
+            "1": 0.3333333333333333,
+            "10": 0.5,
+            "20": 0.8333333333333334,
+            "24": 1.0,
+            "3": 0.3333333333333333,
+            "5": 0.5
+          },
+          "anchor_n": {
+            "1": 6,
+            "10": 6,
+            "20": 6,
+            "24": 6,
+            "3": 6,
+            "5": 6
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 6,
+            "10": 6,
+            "20": 6,
+            "24": 6,
+            "3": 6,
+            "5": 6
+          },
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "mrr": 1.0,
+          "mrr_n": 6,
+          "n": 6,
+          "perfect": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "rank_buckets": {
+            "2-3": 0,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 0,
+            "rank=1": 6
+          },
+          "skipped": 0
+        },
+        "ambiguous": {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.5
+          },
+          "anchor_n": {
+            "1": 2,
+            "10": 2,
+            "20": 2,
+            "24": 2,
+            "3": 2,
+            "5": 2
+          },
+          "any_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "doc_n": {
+            "1": 1,
+            "10": 1,
+            "20": 1,
+            "24": 1,
+            "3": 1,
+            "5": 1
+          },
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.5,
+            "5": 1.0
+          },
+          "mrr": 0.3333333333333333,
+          "mrr_n": 1,
+          "n": 2,
+          "perfect": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "rank_buckets": {
+            "2-3": 1,
+            "4-10": 1,
+            ">10": 0,
+            "miss": 0,
+            "rank=1": 0
+          },
+          "skipped": 0
+        },
+        "boss": {
+          "anchor_hit": {
+            "1": 0.5,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "anchor_n": {
+            "1": 4,
+            "10": 4,
+            "20": 4,
+            "24": 4,
+            "3": 4,
+            "5": 4
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 4,
+            "10": 4,
+            "20": 4,
+            "24": 4,
+            "3": 4,
+            "5": 4
+          },
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "mrr": 1.0,
+          "mrr_n": 4,
+          "n": 4,
+          "perfect": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "rank_buckets": {
+            "2-3": 0,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 0,
+            "rank=1": 4
+          },
+          "skipped": 0
+        },
+        "job_skill": {
+          "anchor_hit": {
+            "1": 0.5,
+            "10": 0.75,
+            "20": 0.8333333333333334,
+            "24": 0.8333333333333334,
+            "3": 0.5833333333333334,
+            "5": 0.6666666666666666
+          },
+          "anchor_n": {
+            "1": 24,
+            "10": 24,
+            "20": 24,
+            "24": 24,
+            "3": 24,
+            "5": 24
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 24,
+            "10": 24,
+            "20": 24,
+            "24": 24,
+            "3": 24,
+            "5": 24
+          },
+          "doc_recall": {
+            "1": 0.75,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.8333333333333334,
+            "5": 0.8333333333333334
+          },
+          "mrr": 0.812202380952381,
+          "mrr_n": 24,
+          "n": 24,
+          "perfect": {
+            "1": 0.75,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.8333333333333334,
+            "5": 0.8333333333333334
+          },
+          "rank_buckets": {
+            "2-3": 2,
+            "4-10": 4,
+            ">10": 0,
+            "miss": 0,
+            "rank=1": 18
+          },
+          "skipped": 0
+        },
+        "multi_hop": {
+          "anchor_hit": {
+            "1": 0.18333333333333332,
+            "10": 0.4666666666666667,
+            "20": 0.4666666666666667,
+            "24": 0.4666666666666667,
+            "3": 0.38333333333333336,
+            "5": 0.4666666666666667
+          },
+          "anchor_n": {
+            "1": 10,
+            "10": 10,
+            "20": 10,
+            "24": 10,
+            "3": 10,
+            "5": 10
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 10,
+            "10": 10,
+            "20": 10,
+            "24": 10,
+            "3": 10,
+            "5": 10
+          },
+          "doc_recall": {
+            "1": 0.26666666666666666,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "mrr": 0.75,
+          "mrr_n": 10,
+          "n": 10,
+          "perfect": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "rank_buckets": {
+            "2-3": 5,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 11,
+            "rank=1": 6
+          },
+          "skipped": 0
+        },
+        "multi_turn": {
+          "anchor_hit": {
+            "1": 0.08333333333333333,
+            "10": 0.5833333333333334,
+            "20": 0.75,
+            "24": 0.75,
+            "3": 0.25,
+            "5": 0.4166666666666667
+          },
+          "anchor_n": {
+            "1": 12,
+            "10": 12,
+            "20": 12,
+            "24": 12,
+            "3": 12,
+            "5": 12
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 12,
+            "10": 12,
+            "20": 12,
+            "24": 12,
+            "3": 12,
+            "5": 12
+          },
+          "doc_recall": {
+            "1": 0.6666666666666666,
+            "10": 0.75,
+            "20": 0.75,
+            "24": 0.75,
+            "3": 0.7083333333333334,
+            "5": 0.75
+          },
+          "mrr": 0.7777777777777778,
+          "mrr_n": 12,
+          "n": 12,
+          "perfect": {
+            "1": 0.5833333333333334,
+            "10": 0.6666666666666666,
+            "20": 0.6666666666666666,
+            "24": 0.6666666666666666,
+            "3": 0.5833333333333334,
+            "5": 0.6666666666666666
+          },
+          "rank_buckets": {
+            "2-3": 1,
+            "4-10": 1,
+            ">10": 0,
+            "miss": 5,
+            "rank=1": 9
+          },
+          "skipped": 0
+        },
+        "negative": {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "anchor_n": {
+            "1": 0,
+            "10": 0,
+            "20": 0,
+            "24": 0,
+            "3": 0,
+            "5": 0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 0,
+            "10": 0,
+            "20": 0,
+            "24": 0,
+            "3": 0,
+            "5": 0
+          },
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "mrr": null,
+          "mrr_n": 0,
+          "n": 0,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "rank_buckets": {
+            "2-3": 0,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 0,
+            "rank=1": 0
+          },
+          "skipped": 9
+        },
+        "patch_note": {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "anchor_n": {
+            "1": 2,
+            "10": 2,
+            "20": 2,
+            "24": 2,
+            "3": 2,
+            "5": 2
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 2,
+            "10": 2,
+            "20": 2,
+            "24": 2,
+            "3": 2,
+            "5": 2
+          },
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "mrr": 1.0,
+          "mrr_n": 2,
+          "n": 2,
+          "perfect": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "rank_buckets": {
+            "2-3": 0,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 0,
+            "rank=1": 2
+          },
+          "skipped": 0
+        },
+        "system": {
+          "anchor_hit": {
+            "1": 0.6363636363636364,
+            "10": 0.7272727272727273,
+            "20": 0.9090909090909091,
+            "24": 0.9090909090909091,
+            "3": 0.6363636363636364,
+            "5": 0.6363636363636364
+          },
+          "anchor_n": {
+            "1": 11,
+            "10": 11,
+            "20": 11,
+            "24": 11,
+            "3": 11,
+            "5": 11
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 11,
+            "10": 11,
+            "20": 11,
+            "24": 11,
+            "3": 11,
+            "5": 11
+          },
+          "doc_recall": {
+            "1": 0.9090909090909091,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "mrr": 0.9393939393939394,
+          "mrr_n": 11,
+          "n": 11,
+          "perfect": {
+            "1": 0.9090909090909091,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "rank_buckets": {
+            "2-3": 1,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 0,
+            "rank=1": 10
+          },
+          "skipped": 0
+        }
+      },
+      "granularity": "chunk",
+      "overall": {
+        "anchor_hit": {
+          "1": 0.36384976525821594,
+          "10": 0.6713615023474178,
+          "20": 0.7981220657276995,
+          "24": 0.812206572769953,
+          "3": 0.44835680751173707,
+          "5": 0.5727699530516431
+        },
+        "anchor_n": {
+          "1": 71,
+          "10": 71,
+          "20": 71,
+          "24": 71,
+          "3": 71,
+          "5": 71
+        },
+        "any_hit": {
+          "1": 1.0,
+          "10": 1.0,
+          "20": 1.0,
+          "24": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "doc_n": {
+          "1": 70,
+          "10": 70,
+          "20": 70,
+          "24": 70,
+          "3": 70,
+          "5": 70
+        },
+        "doc_recall": {
+          "1": 0.7238095238095238,
+          "10": 0.8857142857142857,
+          "20": 0.8857142857142857,
+          "24": 0.8857142857142857,
+          "3": 0.8142857142857143,
+          "5": 0.8285714285714286
+        },
+        "mrr": 0.8427551020408163,
+        "mrr_n": 70,
+        "n": 71,
+        "perfect": {
+          "1": 0.6714285714285714,
+          "10": 0.8,
+          "20": 0.8,
+          "24": 0.8,
+          "3": 0.7142857142857143,
+          "5": 0.7428571428571429
+        },
+        "rank_buckets": {
+          "2-3": 10,
+          "4-10": 6,
+          ">10": 0,
+          "miss": 16,
+          "rank=1": 55
+        },
+        "skipped": 9
+      },
+      "turns": [
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "alias-adele-en-01",
+          "category": "alias_typo",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_adele": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "alias-kinesis-en-01",
+          "category": "alias_typo",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_kinesis": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "alias-adele-typo-01",
+          "category": "alias_typo",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_adele": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "alias-seren-typo-01",
+          "category": "alias_typo",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "seren": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "alias-fpmage-01",
+          "category": "alias_typo",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_arch-mage-fire-poison-": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "alias-ilmage-01",
+          "category": "alias_typo",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_arch-mage-ice-lightning-": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "case_id": "ambig-archmage-01",
+          "category": "ambiguous",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "ambig-archmage-both-01",
+          "category": "ambiguous",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.5,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_arch-mage-fire-poison-": 4,
+            "skill_arch-mage-ice-lightning-": 3
+          },
+          "mrr": 0.3333333333333333,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": false,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "boss-seren-phase-01",
+          "category": "boss",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "seren": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "boss-seren-entry-01",
+          "category": "boss",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "seren": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "boss-kalos-entry-01",
+          "category": "boss",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "kalos": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "boss-kalos-phase-01",
+          "category": "boss",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "kalos": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-adele-hexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_adele": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-adele-mastery",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_adele": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-kinesis-boost",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_kinesis": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-hero-vskill",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_hero": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-paladin-hyper",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_paladin": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-dark-knight-sharedhexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "first_rank": {
+            "skill_dark-knight": 10
+          },
+          "mrr": 0.1,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-bishop-hexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_bishop": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-night-lord-mastery",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_night-lord": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-bow-master-boost",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_bow-master": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-shadower-vskill",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_shadower": 2
+          },
+          "mrr": 0.5,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-phantom-hexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_phantom": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-luminous-mastery",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_luminous": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-evan-hyper",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_evan": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-mercedes-boost",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_mercedes": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-aran-vskill",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "first_rank": {
+            "skill_aran": 7
+          },
+          "mrr": 0.14285714285714285,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-kaiser-hexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_kaiser": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-zero-mastery",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_zero": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-khali-sharedhexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "first_rank": {
+            "skill_khali": 8
+          },
+          "mrr": 0.125,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-ark-boost",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_ark": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-hoyoung-vskill",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "first_rank": {
+            "skill_hoyoung": 8
+          },
+          "mrr": 0.125,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-mechanic-hexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_mechanic": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-battle-mage-mastery",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_battle-mage": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-cadena-sharedhexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_cadena": 2
+          },
+          "mrr": 0.5,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-pathfinder-boost",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_pathfinder": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-utility-cdr-to-dawn-warrior-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "skill_dawn-warrior": null,
+            "utility-related": 2
+          },
+          "mrr": 0.5,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-utility-attackspeed-to-bow-master-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "skill_bow-master": null,
+            "utility-related": 3
+          },
+          "mrr": 0.3333333333333333,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-utility-bind-to-zero-shadow-rain-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "skill_zero": null,
+            "utility-related": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.0,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-formulas-truesight-to-dawn-warrior-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "damage-formulas": 3,
+            "skill_dawn-warrior": null
+          },
+          "mrr": 0.3333333333333333,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-formulas-arcanepitch-to-luminous-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "damage-formulas": 3,
+            "skill_luminous": null
+          },
+          "mrr": 0.3333333333333333,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-kalos-heavensdoor-to-bishop-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "kalos": 1,
+            "skill_bishop": null
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-seren-holyfountain-to-bishop-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "seren": 1,
+            "skill_bishop": null
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.3333333333333333,
+            "10": 0.6666666666666666,
+            "20": 0.6666666666666666,
+            "24": 0.6666666666666666,
+            "3": 0.3333333333333333,
+            "5": 0.6666666666666666
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-blackmage-origin-bind-to-zero-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.3333333333333333,
+            "10": 0.6666666666666666,
+            "20": 0.6666666666666666,
+            "24": 0.6666666666666666,
+            "3": 0.6666666666666666,
+            "5": 0.6666666666666666
+          },
+          "first_rank": {
+            "black-mage": 3,
+            "skill_zero": null,
+            "utility-related": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-patch-hexa-to-kinesis-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "patch-271": 1,
+            "skill_kinesis": null
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-patch-shine-to-sia-erel-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.3333333333333333,
+            "10": 0.3333333333333333,
+            "20": 0.3333333333333333,
+            "24": 0.3333333333333333,
+            "3": 0.3333333333333333,
+            "5": 0.3333333333333333
+          },
+          "first_rank": {
+            "patch-271": 1,
+            "skill_erel-light": null,
+            "skill_sia-astelle": null
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-seren-adele-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "seren": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-seren-adele-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "seren": null,
+            "skill_adele": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 1
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-kinesis-numeric-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_kinesis": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-kinesis-numeric-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "first_rank": {
+            "skill_kinesis": null
+          },
+          "mrr": 0.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 1
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-starforce-protect-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "starforce": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-starforce-protect-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "starforce": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 1
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-archmage-compare-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.5,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_arch-mage-fire-poison-": 4,
+            "skill_arch-mage-ice-lightning-": 3
+          },
+          "mrr": 0.3333333333333333,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": false,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-archmage-compare-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "first_rank": {
+            "skill_arch-mage-fire-poison-": null,
+            "skill_arch-mage-ice-lightning-": null
+          },
+          "mrr": 0.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 1
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-seren-kalos-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "seren": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-seren-kalos-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "kalos": 1,
+            "seren": null
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 1
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-flame-scissors-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "flame-additional-options": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-flame-scissors-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "flame-additional-options": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 1
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-out-of-scope-crawler-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_retrieval",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-out-of-scope-game-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_retrieval",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-out-of-scope-debug-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_retrieval",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-mobile-differs-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_expect",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-discontinued-jett-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_expect",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-fake-skill-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_expect",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-live-patch-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_expect",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-account-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_retrieval",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-price-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_expect",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "patch-271-collab-01",
+          "category": "patch_note",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "patch-271": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "patch-271-updates-01",
+          "category": "patch_note",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "patch-271": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-starforce-cap-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "starforce": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-starforce-cost-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "starforce": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-starforce-destroy-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "starforce": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-flame-nowash-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "flame-additional-options": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-flame-tiers-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "flame-additional-options": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-damage-range-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "damage-formulas": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-damage-final-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "damage-formulas": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-utility-statusres-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "utility-related": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-utility-attackspeed-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "utility-related": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-utility-cooldown-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "utility-related": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-upgrade-protect-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "upgrade-rule": 3
+          },
+          "mrr": 0.3333333333333333,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        }
+      ]
+    },
+    "two_stage_nav": {
+      "by_category": {
+        "alias_typo": {
+          "anchor_hit": {
+            "1": 0.3333333333333333,
+            "10": 0.8333333333333334,
+            "20": 0.8333333333333334,
+            "24": 0.8333333333333334,
+            "3": 0.3333333333333333,
+            "5": 0.3333333333333333
+          },
+          "anchor_n": {
+            "1": 6,
+            "10": 6,
+            "20": 6,
+            "24": 6,
+            "3": 6,
+            "5": 6
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 6,
+            "10": 6,
+            "20": 6,
+            "24": 6,
+            "3": 6,
+            "5": 6
+          },
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "mrr": 1.0,
+          "mrr_n": 6,
+          "n": 6,
+          "perfect": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "rank_buckets": {
+            "2-3": 0,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 0,
+            "rank=1": 6
+          },
+          "skipped": 0
+        },
+        "ambiguous": {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "anchor_n": {
+            "1": 2,
+            "10": 2,
+            "20": 2,
+            "24": 2,
+            "3": 2,
+            "5": 2
+          },
+          "any_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "doc_n": {
+            "1": 1,
+            "10": 1,
+            "20": 1,
+            "24": 1,
+            "3": 1,
+            "5": 1
+          },
+          "doc_recall": {
+            "1": 0.5,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "mrr": 1.0,
+          "mrr_n": 1,
+          "n": 2,
+          "perfect": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "rank_buckets": {
+            "2-3": 1,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 0,
+            "rank=1": 1
+          },
+          "skipped": 0
+        },
+        "boss": {
+          "anchor_hit": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "anchor_n": {
+            "1": 4,
+            "10": 4,
+            "20": 4,
+            "24": 4,
+            "3": 4,
+            "5": 4
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 4,
+            "10": 4,
+            "20": 4,
+            "24": 4,
+            "3": 4,
+            "5": 4
+          },
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "mrr": 1.0,
+          "mrr_n": 4,
+          "n": 4,
+          "perfect": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "rank_buckets": {
+            "2-3": 0,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 0,
+            "rank=1": 4
+          },
+          "skipped": 0
+        },
+        "job_skill": {
+          "anchor_hit": {
+            "1": 0.5,
+            "10": 0.75,
+            "20": 0.75,
+            "24": 0.75,
+            "3": 0.5,
+            "5": 0.6666666666666666
+          },
+          "anchor_n": {
+            "1": 24,
+            "10": 24,
+            "20": 24,
+            "24": 24,
+            "3": 24,
+            "5": 24
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 24,
+            "10": 24,
+            "20": 24,
+            "24": 24,
+            "3": 24,
+            "5": 24
+          },
+          "doc_recall": {
+            "1": 0.9583333333333334,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "mrr": 0.9791666666666666,
+          "mrr_n": 24,
+          "n": 24,
+          "perfect": {
+            "1": 0.9583333333333334,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "rank_buckets": {
+            "2-3": 1,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 0,
+            "rank=1": 23
+          },
+          "skipped": 0
+        },
+        "multi_hop": {
+          "anchor_hit": {
+            "1": 0.2833333333333333,
+            "10": 0.38333333333333336,
+            "20": 0.38333333333333336,
+            "24": 0.38333333333333336,
+            "3": 0.33333333333333337,
+            "5": 0.38333333333333336
+          },
+          "anchor_n": {
+            "1": 10,
+            "10": 10,
+            "20": 10,
+            "24": 10,
+            "3": 10,
+            "5": 10
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 10,
+            "10": 10,
+            "20": 10,
+            "24": 10,
+            "3": 10,
+            "5": 10
+          },
+          "doc_recall": {
+            "1": 0.36666666666666664,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "mrr": 0.8666666666666666,
+          "mrr_n": 10,
+          "n": 10,
+          "perfect": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "rank_buckets": {
+            "2-3": 3,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 11,
+            "rank=1": 8
+          },
+          "skipped": 0
+        },
+        "multi_turn": {
+          "anchor_hit": {
+            "1": 0.08333333333333333,
+            "10": 0.5,
+            "20": 0.5833333333333334,
+            "24": 0.5833333333333334,
+            "3": 0.08333333333333333,
+            "5": 0.3333333333333333
+          },
+          "anchor_n": {
+            "1": 12,
+            "10": 12,
+            "20": 12,
+            "24": 12,
+            "3": 12,
+            "5": 12
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 12,
+            "10": 12,
+            "20": 12,
+            "24": 12,
+            "3": 12,
+            "5": 12
+          },
+          "doc_recall": {
+            "1": 0.625,
+            "10": 0.75,
+            "20": 0.75,
+            "24": 0.75,
+            "3": 0.75,
+            "5": 0.75
+          },
+          "mrr": 0.7916666666666666,
+          "mrr_n": 12,
+          "n": 12,
+          "perfect": {
+            "1": 0.5,
+            "10": 0.6666666666666666,
+            "20": 0.6666666666666666,
+            "24": 0.6666666666666666,
+            "3": 0.6666666666666666,
+            "5": 0.6666666666666666
+          },
+          "rank_buckets": {
+            "2-3": 2,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 5,
+            "rank=1": 9
+          },
+          "skipped": 0
+        },
+        "negative": {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "anchor_n": {
+            "1": 0,
+            "10": 0,
+            "20": 0,
+            "24": 0,
+            "3": 0,
+            "5": 0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 0,
+            "10": 0,
+            "20": 0,
+            "24": 0,
+            "3": 0,
+            "5": 0
+          },
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "mrr": null,
+          "mrr_n": 0,
+          "n": 0,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "rank_buckets": {
+            "2-3": 0,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 0,
+            "rank=1": 0
+          },
+          "skipped": 9
+        },
+        "patch_note": {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "anchor_n": {
+            "1": 2,
+            "10": 2,
+            "20": 2,
+            "24": 2,
+            "3": 2,
+            "5": 2
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 2,
+            "10": 2,
+            "20": 2,
+            "24": 2,
+            "3": 2,
+            "5": 2
+          },
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "mrr": 1.0,
+          "mrr_n": 2,
+          "n": 2,
+          "perfect": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "rank_buckets": {
+            "2-3": 0,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 0,
+            "rank=1": 2
+          },
+          "skipped": 0
+        },
+        "system": {
+          "anchor_hit": {
+            "1": 0.6363636363636364,
+            "10": 0.7272727272727273,
+            "20": 0.7272727272727273,
+            "24": 0.7272727272727273,
+            "3": 0.6363636363636364,
+            "5": 0.7272727272727273
+          },
+          "anchor_n": {
+            "1": 11,
+            "10": 11,
+            "20": 11,
+            "24": 11,
+            "3": 11,
+            "5": 11
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 11,
+            "10": 11,
+            "20": 11,
+            "24": 11,
+            "3": 11,
+            "5": 11
+          },
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "mrr": 1.0,
+          "mrr_n": 11,
+          "n": 11,
+          "perfect": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "rank_buckets": {
+            "2-3": 0,
+            "4-10": 0,
+            ">10": 0,
+            "miss": 0,
+            "rank=1": 11
+          },
+          "skipped": 0
+        }
+      },
+      "granularity": "chunk",
+      "overall": {
+        "anchor_hit": {
+          "1": 0.37793427230046944,
+          "10": 0.6455399061032864,
+          "20": 0.6737089201877935,
+          "24": 0.6737089201877935,
+          "3": 0.38497652582159625,
+          "5": 0.5046948356807512
+        },
+        "anchor_n": {
+          "1": 71,
+          "10": 71,
+          "20": 71,
+          "24": 71,
+          "3": 71,
+          "5": 71
+        },
+        "any_hit": {
+          "1": 1.0,
+          "10": 1.0,
+          "20": 1.0,
+          "24": 1.0,
+          "3": 1.0,
+          "5": 1.0
+        },
+        "doc_n": {
+          "1": 70,
+          "10": 70,
+          "20": 70,
+          "24": 70,
+          "3": 70,
+          "5": 70
+        },
+        "doc_recall": {
+          "1": 0.8238095238095238,
+          "10": 0.8857142857142857,
+          "20": 0.8857142857142857,
+          "24": 0.8857142857142857,
+          "3": 0.8857142857142857,
+          "5": 0.8857142857142857
+        },
+        "mrr": 0.9380952380952382,
+        "mrr_n": 70,
+        "n": 71,
+        "perfect": {
+          "1": 0.7428571428571429,
+          "10": 0.8,
+          "20": 0.8,
+          "24": 0.8,
+          "3": 0.8,
+          "5": 0.8
+        },
+        "rank_buckets": {
+          "2-3": 7,
+          "4-10": 0,
+          ">10": 0,
+          "miss": 16,
+          "rank=1": 64
+        },
+        "skipped": 9
+      },
+      "turns": [
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "alias-adele-en-01",
+          "category": "alias_typo",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_adele": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "alias-kinesis-en-01",
+          "category": "alias_typo",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_kinesis": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "alias-adele-typo-01",
+          "category": "alias_typo",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_adele": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "alias-seren-typo-01",
+          "category": "alias_typo",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "seren": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "alias-fpmage-01",
+          "category": "alias_typo",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_arch-mage-fire-poison-": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "alias-ilmage-01",
+          "category": "alias_typo",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_arch-mage-ice-lightning-": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "case_id": "ambig-archmage-01",
+          "category": "ambiguous",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "ambig-archmage-both-01",
+          "category": "ambiguous",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_arch-mage-fire-poison-": 2,
+            "skill_arch-mage-ice-lightning-": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "boss-seren-phase-01",
+          "category": "boss",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "seren": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "boss-seren-entry-01",
+          "category": "boss",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "seren": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "boss-kalos-entry-01",
+          "category": "boss",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "kalos": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "boss-kalos-phase-01",
+          "category": "boss",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "kalos": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-adele-hexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_adele": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-adele-mastery",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_adele": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-kinesis-boost",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_kinesis": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-hero-vskill",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_hero": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-paladin-hyper",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_paladin": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-dark-knight-sharedhexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_dark-knight": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-bishop-hexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_bishop": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-night-lord-mastery",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_night-lord": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-bow-master-boost",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_bow-master": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-shadower-vskill",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_shadower": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-phantom-hexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_phantom": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-luminous-mastery",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_luminous": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-evan-hyper",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_evan": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-mercedes-boost",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_mercedes": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-aran-vskill",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_aran": 2
+          },
+          "mrr": 0.5,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-kaiser-hexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_kaiser": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-zero-mastery",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_zero": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-khali-sharedhexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_khali": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-ark-boost",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_ark": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-hoyoung-vskill",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_hoyoung": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-mechanic-hexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_mechanic": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-battle-mage-mastery",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_battle-mage": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-cadena-sharedhexa",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_cadena": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "job-pathfinder-boost",
+          "category": "job_skill",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_pathfinder": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-utility-cdr-to-dawn-warrior-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "skill_dawn-warrior": null,
+            "utility-related": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-utility-attackspeed-to-bow-master-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "skill_bow-master": null,
+            "utility-related": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-utility-bind-to-zero-shadow-rain-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "skill_zero": null,
+            "utility-related": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-formulas-truesight-to-dawn-warrior-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "damage-formulas": 3,
+            "skill_dawn-warrior": null
+          },
+          "mrr": 0.3333333333333333,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-formulas-arcanepitch-to-luminous-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "damage-formulas": 3,
+            "skill_luminous": null
+          },
+          "mrr": 0.3333333333333333,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-kalos-heavensdoor-to-bishop-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "kalos": 1,
+            "skill_bishop": null
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.0,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-seren-holyfountain-to-bishop-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "seren": 1,
+            "skill_bishop": null
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.3333333333333333,
+            "10": 0.3333333333333333,
+            "20": 0.3333333333333333,
+            "24": 0.3333333333333333,
+            "3": 0.3333333333333333,
+            "5": 0.3333333333333333
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-blackmage-origin-bind-to-zero-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.3333333333333333,
+            "10": 0.6666666666666666,
+            "20": 0.6666666666666666,
+            "24": 0.6666666666666666,
+            "3": 0.6666666666666666,
+            "5": 0.6666666666666666
+          },
+          "first_rank": {
+            "black-mage": 3,
+            "skill_zero": null,
+            "utility-related": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-patch-hexa-to-kinesis-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "patch-271": 1,
+            "skill_kinesis": null
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-patch-shine-to-sia-erel-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.3333333333333333,
+            "10": 0.3333333333333333,
+            "20": 0.3333333333333333,
+            "24": 0.3333333333333333,
+            "3": 0.3333333333333333,
+            "5": 0.3333333333333333
+          },
+          "first_rank": {
+            "patch-271": 1,
+            "skill_erel-light": null,
+            "skill_sia-astelle": null
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-seren-adele-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "seren": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-seren-adele-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "seren": null,
+            "skill_adele": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 1
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-kinesis-numeric-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_kinesis": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-kinesis-numeric-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "first_rank": {
+            "skill_kinesis": null
+          },
+          "mrr": 0.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 1
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-starforce-protect-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "starforce": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-starforce-protect-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "starforce": 2
+          },
+          "mrr": 0.5,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 1
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-archmage-compare-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_arch-mage-fire-poison-": 2,
+            "skill_arch-mage-ice-lightning-": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-archmage-compare-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "first_rank": {
+            "skill_arch-mage-fire-poison-": null,
+            "skill_arch-mage-ice-lightning-": null
+          },
+          "mrr": 0.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 1
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-seren-kalos-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "seren": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-seren-kalos-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 0.5,
+            "10": 0.5,
+            "20": 0.5,
+            "24": 0.5,
+            "3": 0.5,
+            "5": 0.5
+          },
+          "first_rank": {
+            "kalos": 1,
+            "seren": null
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 1
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-flame-scissors-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "flame-additional-options": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "multi-flame-scissors-01",
+          "category": "multi_turn",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "flame-additional-options": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 1
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-out-of-scope-crawler-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_retrieval",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-out-of-scope-game-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_retrieval",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-out-of-scope-debug-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_retrieval",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-mobile-differs-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_expect",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-discontinued-jett-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_expect",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-fake-skill-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_expect",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-live-patch-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_expect",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-account-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_retrieval",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "neg-price-01",
+          "category": "negative",
+          "doc_recall": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "first_rank": {},
+          "mrr": null,
+          "perfect": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "skipped": "no_expect",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "patch-271-collab-01",
+          "category": "patch_note",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "patch-271": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "patch-271-updates-01",
+          "category": "patch_note",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "patch-271": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-starforce-cap-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "starforce": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-starforce-cost-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "starforce": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-starforce-destroy-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "starforce": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-flame-nowash-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "flame-additional-options": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-flame-tiers-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "flame-additional-options": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-damage-range-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "damage-formulas": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-damage-final-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "damage-formulas": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-utility-statusres-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "utility-related": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-utility-attackspeed-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "utility-related": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-utility-cooldown-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "utility-related": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "system-upgrade-protect-01",
+          "category": "system",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "upgrade-rule": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        }
+      ]
+    }
+  }
+}
