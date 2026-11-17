@@ -33,6 +33,7 @@ from backend.knowledge.retrieval import (
     doc_chars,
     retrieve_chunks,
     retrieve_documents,
+    search_chunks,
     tokenize,
 )
 from backend.tool.dispatcher import ToolCallRequest, ToolCallResult, dispatcher
@@ -644,6 +645,27 @@ def make_retrievers(
                 break
         return hits
 
+    def backend_search(queries: Sequence[str], k: int) -> list[Hit]:
+        """backend 的 `search_chunks` 在 bench 里的替身（W2 步骤 2 的校验入口）。
+
+        为什么不是逐条比 chunk_id：`search_chunks` 的真实契约是**按文档归并**
+        （每篇取最高分片段），而 `chunk_global` 是纯 top-k 片段。两者的形状不同，
+        所以校验比的是"**文档顺序 + 每篇的首个片段**"（见 §步骤 2 的 parity 脚本）。
+
+        参数取"全部文档、每篇 1 段、预算不限"，把归并和预算都放到最松，
+        这样剩下的差异只可能来自排序本身。
+        """
+        chunks = search_chunks(
+            list(queries),
+            top_n_docs=None,
+            top_k_chunks=1,
+            max_chars=10**9,
+            min_score=0.0,
+        )
+        return [
+            Hit(doc_id=c.doc_id, chunk_id=c.chunk_id, score=0.0) for c in chunks
+        ]
+
     def two_stage_nav(queries: Sequence[str], k: int) -> list[Hit]:
         """近似现状的"先选文档、再取片段"。
 
@@ -677,6 +699,7 @@ def make_retrievers(
     return {
         "doc_level": RetrieverSpec("doc_level", "doc", doc_level),
         "chunk_global": RetrieverSpec("chunk_global", "chunk", chunk_global),
+        "backend_search": RetrieverSpec("backend_search", "chunk", backend_search),
         "two_stage_nav": RetrieverSpec("two_stage_nav", "chunk", two_stage_nav),
         "rrf": RetrieverSpec("rrf", "chunk", rrf),
     }
@@ -954,11 +977,11 @@ def judge_turn(
     perfect = {k: recall == 1.0 if recall is not None else None for k, recall in doc_recall.items()}
     
     anchor_hit = {k: None for k in ks}
-    if target.anchors:
+    if granularity !="doc" and target.anchors:
         hit_count = {}
         for anchor in target.anchors:
-            for i, k in enumerate(ks):
-                k_chunk_id = [hit.chunk_id for hit in hits[:k]]
+            for k in ks:
+                k_chunk_id = [hit.chunk_id for hit in hits[:k] if hit.chunk_id]
                 if ledger.anchor_hit(k_chunk_id, anchor):
                     hit_count[k] = hit_count.get(k, 0) + 1
         anchor_hit = {k: hit_count.get(k, 0) / len(target.anchors) for k in ks}
@@ -986,10 +1009,7 @@ def judge_turn(
             if hit.doc_id == doc_id:
                 rank = r
                 break
-        if doc_id in first_rank and rank is not None:
-            first_rank[doc_id] = min(first_rank[doc_id], rank)
-        else:
-            first_rank[doc_id] = rank
+        first_rank[doc_id] = rank
             
     return TurnScore(
         case_id=target.case_id,

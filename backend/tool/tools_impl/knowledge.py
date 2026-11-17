@@ -9,7 +9,8 @@ from backend.knowledge.retrieval import (
     retrieve_chunks_in_doc,
     retrieve_chunks,
     build_knowledge_block,
-    build_sub_catalog
+    build_sub_catalog,
+    search_chunks
 )
 from backend.config import settings
 import json
@@ -18,7 +19,7 @@ import json
 # 刻意放在工具层而不是评测层：改名或新增检索工具时只改这一处 ——
 # 否则 eval 里会残留一份过期的工具名表，指标无声失效。
 RETRIEVAL_TOOL_NAMES = frozenset(
-    {"retrieval_in_document", "retrieval_among_document"}
+    {"search_knowledge", "retrieval_in_document", "retrieval_among_document"}
 )
 
 
@@ -111,6 +112,42 @@ def retrieval_among_document(doc_ids: list[str], retrieval_text: str, max_chars:
     if chunks:
         return ToolOutput(
             text=build_knowledge_block(chunks=chunks),
+            structured={"chunk_ids": [c.chunk_id for c in chunks]},
+        )
+    return ToolOutput(text="未能找到文档片段")
+
+@dispatcher.register
+def search_knowledge(query: str) -> ToolOutput:
+    """在整个知识库里按关键词定位片段，返回命中的文档与最相关原文（一步定位）。
+
+    何时用：你手上有一个**具体的名字**（技能英文名、系统名、补丁条目名、数值项），
+    但**不确定它属于哪篇文档**时。典型场景是从某篇文档里读到一个名词，
+    需要反查"这个词出自哪一篇、原文怎么写的"。
+    何时不用：
+    - 已经知道确切的 doc_id → 用 retrieval_in_document（更省、更准）；
+    - 只有一个模糊主题、连该查哪一类都不确定 → 先用 read_knowledge_catalog；
+    - 要在 2 篇已知文档之间对比同一主题 → 用 retrieval_among_document。
+
+    能力边界：它优先**覆盖更多文档**，每篇只取最相关的 1~3 段。
+    因此它擅长"定位到是哪一篇"，不保证一次给全所有数值。
+    片段头部带有 doc_id：需要该篇的更多细节时，用那个 doc_id 调 retrieval_in_document 深取。
+    如果片段里没有你要的那个具体技能名/数值，就用 doc_id 深取 —— 不要换一段描述再搜一次。
+
+    Args:
+        query (string): **一个**具体名字（技能英文名 / 系统名 / 补丁条目名），1~3 个词。
+            不要传用户的整句问题或疑问句，也不要一次塞多个不相关的名字 ——
+            要查多个名字请分多次调用。
+    """
+    chunks = search_chunks(
+        [query],
+        top_n_docs=settings.chunk_search_top_n_docs,
+        top_k_chunks=settings.chunk_search_per_doc,
+        max_chars=settings.max_chars_per_tool_call,
+    )
+
+    if chunks:
+        return ToolOutput(
+            text=build_knowledge_block(chunks=chunks, with_doc_id=True),
             structured={"chunk_ids": [c.chunk_id for c in chunks]},
         )
     return ToolOutput(text="未能找到文档片段")

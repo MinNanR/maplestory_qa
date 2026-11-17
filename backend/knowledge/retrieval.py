@@ -342,6 +342,77 @@ def retrieve_chunks_in_doc(
     return selected
 
 
+def search_chunks(
+    queries: list[str],
+    *,
+    top_n_docs: int | None = None,
+    top_k_chunks: int | None = None,
+    max_chars: int | None = None,
+    min_score: float = 0.0,
+) -> list[KnowledgeChunk]:
+    _ensure_indexes()
+    if isinstance(queries, str):  # 单条字符串会被按字符拆开，静默查错
+        queries = [queries]
+    if max_chars is None:
+        max_chars = settings.knowledge_max_chars
+    if top_k_chunks is None:
+        top_k_chunks = settings.chunk_top_k
+
+    q_tokens = []
+    for query in queries:
+        q_tokens.extend(tokenize(query))
+    
+    
+
+    
+    # 全库片段降序。文档分 = 该文档最佳片段的分（降序里首次出现即最高），
+    # 所以这里用片段索引反推，不需要再跑一遍 _DOC_INDEX。
+    ranked = _CHUNK_INDEX.score(q_tokens)
+    chunk_score = dict(ranked)
+    doc_score: dict[str, float] = {}
+    for _cid, _score in ranked:
+        _doc_id = _CHUNKS[_cid].doc_id
+        if _doc_id not in doc_score:
+            doc_score[_doc_id] = _score
+    
+    def rank_ids(doc_id: str) -> list[str]:
+        return sorted(
+            _CHUNK_OF_DOC[doc_id],
+            key=lambda cid: (-chunk_score.get(cid, 0.0), _CHUNKS[cid].seq),
+        )
+    
+    doc_ids = list(doc_score.keys())
+    if top_n_docs is not None:
+        doc_ids = doc_ids[:top_n_docs]
+        
+    doc_ids = [doc_id for doc_id in doc_ids if doc_score.get(doc_id, 0.0) >= min_score]
+    
+    selected: list[str] = []
+    used_chars = 0
+
+    def fits(chunk_id: str) -> bool:
+        return used_chars + len(_CHUNKS[chunk_id].text) <= max_chars
+
+    for doc_id in doc_ids:
+        chunk_ids = rank_ids(doc_id)
+        if chunk_ids and fits(chunk_ids[0]):
+            selected.append(chunk_ids[0])
+            used_chars += len(_CHUNKS[chunk_ids[0]].text)
+            
+    for doc_id in doc_ids:
+        for chunk_id in rank_ids(doc_id)[1:top_k_chunks]:
+            if chunk_id in selected:
+                continue
+            if chunk_score.get(chunk_id, 0.0) < min_score:
+                continue
+            if not fits(chunk_id):
+                break
+            selected.append(chunk_id)
+            used_chars += len(_CHUNKS[chunk_id].text)
+            
+    return [_CHUNKS[cid] for cid in selected]
+        
+
 def format_candidates(ids: list[str], max_chars: int = 3000) -> str:
     """把候选知识条目压缩成一行一条的紧凑文本（供意图解析 LLM 选择）。"""
     lines: list[str] = []
@@ -368,8 +439,15 @@ def format_candidates(ids: list[str], max_chars: int = 3000) -> str:
     return "\n".join(lines)
 
 
-def build_knowledge_block(chunks: list[KnowledgeChunk]) -> str | None:
-    """把检索片段拼成注入用的 system 知识消息；无片段时返回 None。"""
+def build_knowledge_block(
+    chunks: list[KnowledgeChunk], *, with_doc_id: bool = False
+) -> str | None:
+    """把检索片段拼成注入用的 system 知识消息；无片段时返回 None。
+
+    with_doc_id=True 时在片段头里带上 doc_id（仅 search_knowledge 使用）。
+    为什么默认 False：另外两个检索工具已经知道 doc_id，带上去只会白烧 token，
+    而且会改变它们的输出长度（重放校验会立刻变红）。
+    """
     if not chunks:
         return None
     head = (
@@ -379,8 +457,9 @@ def build_knowledge_block(chunks: list[KnowledgeChunk]) -> str | None:
     parts = [head]
     for i, c in enumerate(chunks, 1):
         section = c.heading_path or c.title
+        label = f"{c.doc_id}（{c.title}）" if with_doc_id else c.title
         parts.append(
-            f"【片段 {i}/{len(chunks)}｜文档：{c.title}｜章节：{section}】\n{c.text}"
+            f"【片段 {i}/{len(chunks)}｜文档：{label}｜章节：{section}】\n{c.text}"
         )
     return "\n\n----\n\n".join(parts)
 

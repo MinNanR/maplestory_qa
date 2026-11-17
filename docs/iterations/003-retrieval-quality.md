@@ -110,6 +110,31 @@ roundtrip         PASS  71 轮与 eval.metrics.judge 逐位相等
 | `no_retrieval` | 4 | `expect_no_retrieval=True`，考的是"不该调工具" |
 | `no_expect` | 5 | 只有 `must_contain` / `must_not_contain`，没有检索侧断言 |
 
+### 1.4 搬运校验：bench 原型 → backend 实现（W2 的预备）
+
+W2 的检索函数先在 bench 里以 `chunk_global` 的身份存在，再搬进
+`backend/knowledge/retrieval.py` 成为 `search_chunks`。为了把"搬错了"和"策略不一样"分开，
+bench 里加了一个 `backend_search` 检索器，直接调用**生产函数**，与原型逐条对照。
+
+| 项 | 结果 |
+|---|---|
+| 请求数 | 81（P1 71 + P3 10） |
+| 文档顺序 | **81/81 完全一致** ✅ |
+| 每篇首个片段 | 80/81 一致；1 条不同，经查是**分数并列**（`skill_dual-blade#13` 与 `#6` 均为 7.283687766），只差 tie-break：全局按 `chunk_id`、篇内按 `seq` |
+
+**结论：搬运正确。** 剩下的差异全部来自归并策略，不是实现错误。
+
+由此要记住两个检索器的分工：
+
+| 检索器 | 形态 | 用途 |
+|---|---|---|
+| `chunk_global` | 纯 top-k 片段 | 天花板 / W2 的定价依据 |
+| `backend_search` | 每篇 1 段、不限文档数 | **搬运校验**专用，不是工具最终形态 |
+
+把 `backend_search` 当成 W2 的验收基线会误导：它按文档归并，`R@5` 0.83 → 0.89（覆盖更多文档），
+但 `A@5` 0.57 → 0.38（每篇只剩一段，锚点更容易漏）。**工具最终取 `top_n_docs` 与 `per_doc` 多少，
+要在 bench 里用同一套指标定**，而不是照搬校验用的参数。
+
 ---
 
 ## 2. 输入路径：P1 与 P3
@@ -241,7 +266,7 @@ P1 全量对比里两者方向相反：
 | 1 | `hop-blackmage` 的探针 `Bind` 无区分度（第 113/113） | 该条被记成 miss | 单 token、IDF 低 + 长片段长度惩罚。换成第一跳文档里更具体的说法（如 `Origin`）可解；**本轮不改，不参与 W2 验收** |
 | 2 | `hop-utility-attackspeed` 的 `Quiver Cartridge` 不在第一跳文档 `utility-related` 里 | fairness WARN；该条 `1.00` **不可信**（模型不可能知道这个词） | 本轮不改，**不参与 W2 验收** |
 | 3 | 「二跳不可达」的判断需要修正 | 原本认为 `hop-kalos-heavensdoor` / `hop-seren-holyfountain` 查不到 | 实测 `chunk_global` 下分别是 **rank 1 / rank 5** —— 不可达的是**目录索引**，不是知识库。**不需要修数据** |
-| 4 | `doc_level` 检索器在当前判定下 `KeyError: ''` | doc 级候选方案不可用；`rrf` 也因此无法合并 | 判定里 doc 级应使用 `hit.doc_id`，且 `anchor_hit` 应为 `None`（不是 0）。修好前 W1 报告只用 chunk 级 |
+| 4 | ~~`doc_level` 的 `KeyError`~~ **已解决**（改用 `hit.doc_id`；`granularity == "doc"` 时 `anchor_hit` 置 `None`） | `doc_level` 现可用：P1 `R@1 0.82 / R@24 0.92`，`A@5/A@20` 正确显示 `--` | `rrf`（W3-c）可以接了 |
 | 5 | P2（71 条手写探针）未写 | 无法量化"自然语言 vs 人工关键词"的全量差 | 非 W2 决策必需；等 W2 上线后再补 |
 | 6 | 知识库内容错误：`Holy Fountain` 是否无视 80% 减疗 | 答案可能错，但检索指标看不出来 | 属数据质量，记入遗留；需回查 wiki 原文后单独修 |
 | 7 | `001 §7` 的 `max_output_chars` 遗留条目已过期 | 代码里没有这个字段 | 真实问题是**渲染后超预算**：149 次检索里 41 次输出 > 名义 6000，最大 8090（`max_chars` 只约束片段正文，不含片段头）。到 W5/W6 一并处理 |

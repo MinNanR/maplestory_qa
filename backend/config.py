@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     chunk_max_chars: int = 2500  # 分块最大字符数（超大块按段落硬切）
     knowledge_max_chars: int = 6000  # 单轮注入知识片段的总预算（字符）
     knowledge_pool_max_docs: int = 6  # 会话知识池最多同时保留的文档数（超出淘汰最旧）
+    chunk_search_top_n_docs: int = 6  # 检索阶段最多命中的文档数（用于计算 chunk_top_k）
+    chunk_search_per_doc: int = 3  # 检索阶段每个文档最多命中的片段数（用于计算 chunk_top_k）
 
     # token 采集与成本核算
     # 流式响应默认不带,True时为每个块都携带用量统计，False时只在最后一个块提供用量统计

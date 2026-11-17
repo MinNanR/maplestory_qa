@@ -147,6 +147,8 @@ SNAPSHOT_SETTINGS = (
     "answer_turns_projection",
     "max_tool_chars_projection",
     "max_prompt_chars",
+    "chunk_search_top_n_docs",
+    "chunk_search_per_doc",
 )
 
 # 价目快照：只存 token、不把金额写进 span，所以单价必须随 run 一起存下来，
