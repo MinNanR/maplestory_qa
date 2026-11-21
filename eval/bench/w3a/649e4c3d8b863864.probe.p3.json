@@ -1,0 +1,1183 @@
+{
+  "bench_version": 1,
+  "generated_at": "2026-11-21T15:36:54",
+  "input": "p3",
+  "ledger": {
+    "anchors": {
+      "ok": 71,
+      "straddle": 0,
+      "unreachable": 0
+    },
+    "chunks": 5066,
+    "docs": 62,
+    "no_text": []
+  },
+  "meta": {
+    "cases_count": 74,
+    "cases_hash": "649e4c3d8b863864",
+    "code_hash": "d177109b854b238c",
+    "git_commit": "68a8e66",
+    "git_commit_count": "6",
+    "git_dirty": true,
+    "git_status_hash": "c1fec15a24ce8bca",
+    "platform": "win32",
+    "pricing": {
+      "llm_price_cached_per_mtok": 0.02,
+      "llm_price_input_per_mtok": 1.0,
+      "llm_price_output_per_mtok": 4.0
+    },
+    "prompt_hash": "96bdd418ef7e4509",
+    "python": "3.13.9",
+    "settings": {
+      "answer_turns_projection": 6,
+      "chunk_max_chars": 2500,
+      "chunk_min_chars": 300,
+      "chunk_search_per_doc": 3,
+      "chunk_search_top_n_docs": 6,
+      "chunk_top_k": 6,
+      "knowledge_max_chars": 6000,
+      "knowledge_pool_max_docs": 6,
+      "llm_base_url": "https://api.deepseek.com",
+      "llm_model": "deepseek-flash",
+      "llm_provider": "deepseek",
+      "llm_stream_include_usage": true,
+      "max_chars_per_tool_call": 6000,
+      "max_prompt_chars": 102400,
+      "max_tool_chars": 60000,
+      "max_tool_chars_projection": 100000,
+      "max_tool_rounds": 8,
+      "max_wall_s": 180,
+      "retrieval_top_docs": 15,
+      "tool_timeout_s": 20
+    }
+  },
+  "mode": "probe",
+  "params": {
+    "bm25": {
+      "b": 0.75,
+      "k1": 1.5
+    },
+    "chunk_max_chars": 2500,
+    "chunk_min_chars": 300,
+    "chunk_min_score": 0.0,
+    "chunk_top_k": 6,
+    "knowledge_max_chars": 6000,
+    "knowledge_pool_max_docs": 6,
+    "ks": [
+      1,
+      3,
+      5,
+      10,
+      20,
+      24
+    ],
+    "nav_docs": 3,
+    "retrieval_top_docs": 15,
+    "tokenizers": {
+      "chunk_global": "backend:cjk_char",
+      "chunk_global_bi": "bench:cjk_char+bigram"
+    }
+  },
+  "retrievers": {
+    "chunk_global": {
+      "by_category": {
+        "multi_hop": {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "anchor_n": {
+            "1": 0,
+            "10": 0,
+            "20": 0,
+            "24": 0,
+            "3": 0,
+            "5": 0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 10,
+            "10": 10,
+            "20": 10,
+            "24": 10,
+            "3": 10,
+            "5": 10
+          },
+          "doc_recall": {
+            "1": 0.6,
+            "10": 0.9,
+            "20": 0.9,
+            "24": 0.9,
+            "3": 0.8,
+            "5": 0.9
+          },
+          "mrr": 0.72,
+          "mrr_n": 10,
+          "n": 10,
+          "perfect": {
+            "1": 0.6,
+            "10": 0.9,
+            "20": 0.9,
+            "24": 0.9,
+            "3": 0.8,
+            "5": 0.9
+          },
+          "rank_buckets": {
+            "2-3": 2,
+            "4-10": 1,
+            ">10": 0,
+            "miss": 1,
+            "rank=1": 6
+          },
+          "skipped": 0
+        }
+      },
+      "granularity": "chunk",
+      "overall": {
+        "anchor_hit": {
+          "1": null,
+          "10": null,
+          "20": null,
+          "24": null,
+          "3": null,
+          "5": null
+        },
+        "anchor_n": {
+          "1": 0,
+          "10": 0,
+          "20": 0,
+          "24": 0,
+          "3": 0,
+          "5": 0
+        },
+        "any_hit": {
+          "1": null,
+          "10": null,
+          "20": null,
+          "24": null,
+          "3": null,
+          "5": null
+        },
+        "doc_n": {
+          "1": 10,
+          "10": 10,
+          "20": 10,
+          "24": 10,
+          "3": 10,
+          "5": 10
+        },
+        "doc_recall": {
+          "1": 0.6,
+          "10": 0.9,
+          "20": 0.9,
+          "24": 0.9,
+          "3": 0.8,
+          "5": 0.9
+        },
+        "mrr": 0.72,
+        "mrr_n": 10,
+        "n": 10,
+        "perfect": {
+          "1": 0.6,
+          "10": 0.9,
+          "20": 0.9,
+          "24": 0.9,
+          "3": 0.8,
+          "5": 0.9
+        },
+        "rank_buckets": {
+          "2-3": 2,
+          "4-10": 1,
+          ">10": 0,
+          "miss": 1,
+          "rank=1": 6
+        },
+        "skipped": 0
+      },
+      "tokenizer": "backend:cjk_char",
+      "turns": [
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-blackmage-origin-bind-to-zero-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "first_rank": {
+            "utility-related": null
+          },
+          "mrr": 0.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-formulas-arcanepitch-to-luminous-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_luminous": 2
+          },
+          "mrr": 0.5,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-formulas-truesight-to-dawn-warrior-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_dawn-warrior": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-kalos-heavensdoor-to-bishop-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_bishop": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-patch-hexa-to-kinesis-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_kinesis": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-patch-shine-to-sia-erel-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_sia-astelle": 2
+          },
+          "mrr": 0.5,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-seren-holyfountain-to-bishop-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_bishop": 5
+          },
+          "mrr": 0.2,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": false,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-utility-attackspeed-to-bow-master-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_bow-master": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-utility-bind-to-zero-shadow-rain-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_zero": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-utility-cdr-to-dawn-warrior-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_dawn-warrior": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        }
+      ]
+    },
+    "chunk_global_bi": {
+      "by_category": {
+        "multi_hop": {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "anchor_n": {
+            "1": 0,
+            "10": 0,
+            "20": 0,
+            "24": 0,
+            "3": 0,
+            "5": 0
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "doc_n": {
+            "1": 10,
+            "10": 10,
+            "20": 10,
+            "24": 10,
+            "3": 10,
+            "5": 10
+          },
+          "doc_recall": {
+            "1": 0.7,
+            "10": 0.9,
+            "20": 0.9,
+            "24": 0.9,
+            "3": 0.8,
+            "5": 0.9
+          },
+          "mrr": 0.77,
+          "mrr_n": 10,
+          "n": 10,
+          "perfect": {
+            "1": 0.7,
+            "10": 0.9,
+            "20": 0.9,
+            "24": 0.9,
+            "3": 0.8,
+            "5": 0.9
+          },
+          "rank_buckets": {
+            "2-3": 1,
+            "4-10": 1,
+            ">10": 0,
+            "miss": 1,
+            "rank=1": 7
+          },
+          "skipped": 0
+        }
+      },
+      "granularity": "chunk",
+      "overall": {
+        "anchor_hit": {
+          "1": null,
+          "10": null,
+          "20": null,
+          "24": null,
+          "3": null,
+          "5": null
+        },
+        "anchor_n": {
+          "1": 0,
+          "10": 0,
+          "20": 0,
+          "24": 0,
+          "3": 0,
+          "5": 0
+        },
+        "any_hit": {
+          "1": null,
+          "10": null,
+          "20": null,
+          "24": null,
+          "3": null,
+          "5": null
+        },
+        "doc_n": {
+          "1": 10,
+          "10": 10,
+          "20": 10,
+          "24": 10,
+          "3": 10,
+          "5": 10
+        },
+        "doc_recall": {
+          "1": 0.7,
+          "10": 0.9,
+          "20": 0.9,
+          "24": 0.9,
+          "3": 0.8,
+          "5": 0.9
+        },
+        "mrr": 0.77,
+        "mrr_n": 10,
+        "n": 10,
+        "perfect": {
+          "1": 0.7,
+          "10": 0.9,
+          "20": 0.9,
+          "24": 0.9,
+          "3": 0.8,
+          "5": 0.9
+        },
+        "rank_buckets": {
+          "2-3": 1,
+          "4-10": 1,
+          ">10": 0,
+          "miss": 1,
+          "rank=1": 7
+        },
+        "skipped": 0
+      },
+      "tokenizer": "bench:cjk_char+bigram",
+      "turns": [
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-blackmage-origin-bind-to-zero-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "24": 0.0,
+            "3": 0.0,
+            "5": 0.0
+          },
+          "first_rank": {
+            "utility-related": null
+          },
+          "mrr": 0.0,
+          "perfect": {
+            "1": false,
+            "10": false,
+            "20": false,
+            "24": false,
+            "3": false,
+            "5": false
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-formulas-arcanepitch-to-luminous-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_luminous": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-formulas-truesight-to-dawn-warrior-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_dawn-warrior": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-kalos-heavensdoor-to-bishop-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_bishop": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-patch-hexa-to-kinesis-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_kinesis": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-patch-shine-to-sia-erel-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_sia-astelle": 2
+          },
+          "mrr": 0.5,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-seren-holyfountain-to-bishop-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 0.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 0.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_bishop": 5
+          },
+          "mrr": 0.2,
+          "perfect": {
+            "1": false,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": false,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-utility-attackspeed-to-bow-master-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_bow-master": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-utility-bind-to-zero-shadow-rain-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_zero": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        },
+        {
+          "anchor_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "any_hit": {
+            "1": null,
+            "10": null,
+            "20": null,
+            "24": null,
+            "3": null,
+            "5": null
+          },
+          "case_id": "hop-utility-cdr-to-dawn-warrior-01",
+          "category": "multi_hop",
+          "doc_recall": {
+            "1": 1.0,
+            "10": 1.0,
+            "20": 1.0,
+            "24": 1.0,
+            "3": 1.0,
+            "5": 1.0
+          },
+          "first_rank": {
+            "skill_dawn-warrior": 1
+          },
+          "mrr": 1.0,
+          "perfect": {
+            "1": true,
+            "10": true,
+            "20": true,
+            "24": true,
+            "3": true,
+            "5": true
+          },
+          "skipped": "",
+          "turn_idx": 0
+        }
+      ]
+    }
+  }
+}

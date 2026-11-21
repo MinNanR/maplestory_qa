@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import difflib
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Callable, Iterable, Sequence
@@ -213,12 +214,22 @@ class ProbeItem:
 
 Retriever = Callable[[Sequence[str], int], list[Hit]]
 
+# 分词器标识。写进产物，才能解释"两次 run 为什么不一样"。
+# 前缀表示这份分词来自哪里：bench 内部实现，还是 backend 的生产实现。
+# 后者一旦改动，标签本身不会跟着变 —— 所以标签里带上实现来源。
+TOK_BACKEND = "backend:cjk_char"
+TOK_BENCH_UNI = "bench:cjk_char"
+TOK_BENCH_UNI_BI = "bench:cjk_char+bigram"
+
 
 @dataclass(frozen=True)
 class RetrieverSpec:
     name: str
     granularity: str  # "doc" | "chunk"
     fn: Retriever
+    # 该检索器**实际使用**的分词器。必须逐检索器记录：
+    # 只写一个全局值会在"基线用单字、变体用双字"时撒谎。
+    tokenizer: str = TOK_BENCH_UNI
 
 
 # ---------------------------------------------------------------------------
@@ -609,41 +620,108 @@ def _merge_queries(queries: Sequence[str]) -> str:
     return " ".join(q for q in queries if q and q.strip())
 
 
+_WORD_RE = re.compile(r"[a-zA-Z0-9]+")
+
+def _tokenize_uni_bi(text: str) -> list[str]:
+    """单字 + 相邻双字（bigram）混合分词 —— W3-a 的候选方案。
+
+    CJK 连续片段内同时产出 unigram 与 bigram，ASCII 仍按整词：
+        "强化核心" → 强 化 核 心 强化 化核 核心
+    保留 unigram 是兜底：bigram 要求两字连续，单字至少还能召回；
+    纯 bigram 会让"只命中一个字"的查询彻底落空。
+    """
+    text = (text or "").lower()
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if "\u4e00" <= ch <= "\u9fff":
+            # 收集连续 CJK 片段：bigram 只在片段内生成，不跨标点/空格
+            j = i
+            while j < n and "\u4e00" <= text[j] <= "\u9fff":
+                j += 1
+            seg = text[i:j]
+            out.extend(seg)                                      # unigram
+            out.extend(seg[k : k + 2] for k in range(len(seg) - 1))  # bigram
+            i = j
+        else:
+            m = _WORD_RE.match(text, i)
+            if m:
+                out.append(m.group())
+                i = m.end()
+            else:
+                i += 1
+    return out
+
+def _tok_label(fn: Callable[[str], list[str]]) -> str:
+    """分词器的可读标识（写进产物，否则"两次 run 为什么不一样"无从解释）。"""
+    if fn is tokenize:
+        return TOK_BACKEND
+    if fn is _tokenize_uni_bi:
+        return TOK_BENCH_UNI_BI
+    return f"custom:{getattr(fn, '__name__', 'anonymous')}"
+
+
 def make_retrievers(
     ledger: ChunkLedger,
     *,
+    tokenize_fn: Callable[[str], list[str]] = tokenize,
+    tokenize_fn_bi: Callable[[str], list[str]] | None = _tokenize_uni_bi,
     chunk_min_score: float = 0.0,
     nav_docs: int = 3,
 ) -> dict[str, RetrieverSpec]:
-    """构造四个检索器。全部在 bench 内实现，不改 backend。
+    """构造检索器。全部在 bench 内实现，不改 backend。
 
-    doc_level      目录条目 BM25（候选方案，**不是现状**：线上是模型读 sub_catalog）
-    chunk_global   全库片段 BM25（上限 / oracle，同时是 W2 那个工具的原型）
-    two_stage_nav  目录前 N 篇 → 篇内取片段（现状路径的近似，见下面的告警）
-    rrf            空壳，W3-c 再实现
+    doc_level        目录条目 BM25（候选方案，**不是现状**：线上是模型读 sub_catalog）
+    chunk_global     全库片段 BM25（上限 / oracle，同时是 W2 那个工具的原型）
+    chunk_global_bi  同上的 bigram 变体（W3-a 候选）；`tokenize_fn_bi=None` 时不注册
+    backend_search   `search_chunks` 的离线替身（搬运校验用）
+    two_stage_nav    目录前 N 篇 → 篇内取片段（现状路径的近似，见下面的告警）
+    rrf              空壳，W3-c 再实现
+
+    为什么要一次建两份索引：分词器是**被测变量**，必须在同一次 run 里同时出现
+    基线与此变体，才能用 `--diff` 直接比较；否则每换一次都要改代码再跑一遍。
     """
-    chunk_index = Bm25Index(k1=BM25_K1, b=BM25_B)
-    for cid, ci in ledger.chunks.items():
-        chunk_index.add_doc(cid, tokenize(ci.text))
-    chunk_index.build()
+
+    def _build_index(fn: Callable[[str], list[str]]) -> Bm25Index:
+        idx = Bm25Index(k1=BM25_K1, b=BM25_B)
+        for cid, ci in ledger.chunks.items():
+            idx.add_doc(cid, fn(ci.text))
+        idx.build()
+        return idx
+
+    def _global(index: Bm25Index, fn: Callable[[str], list[str]]) -> Retriever:
+        """全库片段检索的共用实现：分词器与索引由外部注入。"""
+
+        def run(queries: Sequence[str], k: int) -> list[Hit]:
+            q_tokens: list[str] = []
+            for q in queries:
+                q_tokens.extend(fn(q))
+            hits: list[Hit] = []
+            for cid, score in index.score(q_tokens):
+                if score < chunk_min_score:
+                    break  # 已按分数降序
+                ci = ledger.chunks[cid]
+                hits.append(Hit(doc_id=ci.doc_id, chunk_id=cid, score=score))
+                if len(hits) >= k:
+                    break
+            return hits
+
+        return run
+
+    chunk_index = _build_index(tokenize_fn)
+    chunk_global = _global(chunk_index, tokenize_fn)
+
+    bi_index = _build_index(tokenize_fn_bi) if tokenize_fn_bi is not None else None
+    chunk_global_bi = (
+        _global(bi_index, tokenize_fn_bi)
+        if bi_index is not None and tokenize_fn_bi is not None
+        else None
+    )
 
     def doc_level(queries: Sequence[str], k: int) -> list[Hit]:
         docs = retrieve_documents(_merge_queries(queries), top_n=k)
         return [Hit(doc_id=d, score=s) for d, s in docs]
-
-    def chunk_global(queries: Sequence[str], k: int) -> list[Hit]:
-        q_tokens: list[str] = []
-        for q in queries:
-            q_tokens.extend(tokenize(q))
-        hits: list[Hit] = []
-        for cid, score in chunk_index.score(q_tokens):
-            if score < chunk_min_score:
-                break  # 已按分数降序
-            ci = ledger.chunks[cid]
-            hits.append(Hit(doc_id=ci.doc_id, chunk_id=cid, score=score))
-            if len(hits) >= k:
-                break
-        return hits
 
     def backend_search(queries: Sequence[str], k: int) -> list[Hit]:
         """backend 的 `search_chunks` 在 bench 里的替身（W2 步骤 2 的校验入口）。
@@ -696,13 +774,24 @@ def make_retrievers(
             "再按 1/(60+rank) 累加合并。现在它是插槽，不是待办。"
         )
 
-    return {
-        "doc_level": RetrieverSpec("doc_level", "doc", doc_level),
-        "chunk_global": RetrieverSpec("chunk_global", "chunk", chunk_global),
-        "backend_search": RetrieverSpec("backend_search", "chunk", backend_search),
-        "two_stage_nav": RetrieverSpec("two_stage_nav", "chunk", two_stage_nav),
-        "rrf": RetrieverSpec("rrf", "chunk", rrf),
+    specs: dict[str, RetrieverSpec] = {
+        "doc_level": RetrieverSpec("doc_level", "doc", doc_level, TOK_BACKEND),
+        "chunk_global": RetrieverSpec(
+            "chunk_global", "chunk", chunk_global, _tok_label(tokenize_fn)
+        ),
     }
+    if chunk_global_bi is not None and tokenize_fn_bi is not None:
+        specs["chunk_global_bi"] = RetrieverSpec(
+            "chunk_global_bi", "chunk", chunk_global_bi, _tok_label(tokenize_fn_bi)
+        )
+    specs["backend_search"] = RetrieverSpec(
+        "backend_search", "chunk", backend_search, TOK_BACKEND
+    )
+    specs["two_stage_nav"] = RetrieverSpec(
+        "two_stage_nav", "chunk", two_stage_nav, TOK_BACKEND
+    )
+    specs["rrf"] = RetrieverSpec("rrf", "chunk", rrf, "n/a")
+    return specs
 
 
 # ---------------------------------------------------------------------------

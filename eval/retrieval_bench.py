@@ -253,7 +253,9 @@ def render_retriever(
     overall: Summary,
     ks: Sequence[int],
 ) -> None:
-    print(f"\n[retriever] {name}  granularity={spec.granularity}")
+    print(
+        f"\n[retriever] {name}  granularity={spec.granularity}  tokenizer={spec.tokenizer}"
+    )
     if name == "doc_level":
         print("  ⚠️ doc_level 是**候选方案**，不是现状：线上选文档靠模型读 sub_catalog，无法离线复现")
     if name == "two_stage_nav":
@@ -347,25 +349,31 @@ def _select_retrievers(
 # ---------------------------------------------------------------------------
 
 
-def params_snapshot() -> dict:
+def params_snapshot(retrievers: dict[str, RetrieverSpec] | None = None) -> dict:
     """检索侧参数快照。
 
     eval.record.SNAPSHOT_SETTINGS 已经含 chunk_min/max_chars、chunk_top_k、
     knowledge_max_chars、retrieval_top_docs —— 这里补的是**基准特有**的旋钮。
+
+    分词器**不在这里写单个值**：同一次 run 里可能同时有单字基线与 bigram 变体，
+    写一个全局值会撒谎。逐检索器的分词器记在 `retrievers.<name>.tokenizer`，
+    这里只放一份方便读的映射。
     """
-    return {
+    snap = {
         "chunk_min_chars": settings.chunk_min_chars,
         "chunk_max_chars": settings.chunk_max_chars,
         "chunk_top_k": settings.chunk_top_k,
         "knowledge_max_chars": settings.knowledge_max_chars,
         "retrieval_top_docs": settings.retrieval_top_docs,
         "knowledge_pool_max_docs": settings.knowledge_pool_max_docs,
-        "tokenize": "cjk_char",  # 改 bigram 时这一行必须跟着改，否则历史产物不可比
         "bm25": {"k1": BM25_K1, "b": BM25_B},
         "ks": list(KS),
         "chunk_min_score": CHUNK_MIN_SCORE,
         "nav_docs": NAV_DOCS,
     }
+    if retrievers:
+        snap["tokenizers"] = {name: spec.tokenizer for name, spec in retrievers.items()}
+    return snap
 
 
 def _summary_json(s: Summary, ks: Sequence[int]) -> dict:
@@ -415,7 +423,7 @@ def build_product(
         "input": input_kind,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "meta": build_meta(list(cases)),
-        "params": params_snapshot(),
+        "params": params_snapshot({name: r[0] for name, r in results.items()}),
         "ledger": {
             "docs": st.docs,
             "chunks": st.chunks,
@@ -429,6 +437,7 @@ def build_product(
         "retrievers": {
             name: {
                 "granularity": spec.granularity,
+                "tokenizer": spec.tokenizer,
                 "overall": _summary_json(overall, ks),
                 "by_category": {
                     cat: _summary_json(s, ks) for cat, s in per_cat.items()
@@ -720,8 +729,13 @@ def cmd_selfcheck(args: argparse.Namespace, cases: Sequence[Case]) -> int:
 
     items_p1 = build_probe_items("p1", targets)
     kmax = max(KS)
+    det_names = [
+        n
+        for n in ("doc_level", "chunk_global", "chunk_global_bi", "two_stage_nav")
+        if n in all_specs
+    ]
     det_ok, det_detail = True, []
-    for name in ("doc_level", "chunk_global", "two_stage_nav"):
+    for name in det_names:
         spec = all_specs[name]
         sig1 = _score_signature(spec, items_p1, kmax)
         sig2 = _score_signature(spec, items_p1, kmax)
@@ -732,7 +746,7 @@ def cmd_selfcheck(args: argparse.Namespace, cases: Sequence[Case]) -> int:
         (
             "determinism",
             "PASS" if det_ok else "FAIL",
-            f"3 个检索器 × {len(items_p1)} 条请求，两遍结果一致"
+            f"{len(det_names)} 个检索器 × {len(items_p1)} 条请求，两遍结果一致"
             if det_ok
             else f"不一致：{det_detail}（多半是遍历了 set/dict 丢了排序）",
         )
