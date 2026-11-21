@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     knowledge_pool_max_docs: int = 6  # 会话知识池最多同时保留的文档数（超出淘汰最旧）
     chunk_search_top_n_docs: int = 6  # 检索阶段最多命中的文档数（用于计算 chunk_top_k）
     chunk_search_per_doc: int = 3  # 检索阶段每个文档最多命中的片段数（用于计算 chunk_top_k）
+    heading_alpha: float = 3.0 # 检索时标题的权重
 
     # token 采集与成本核算
     # 流式响应默认不带,True时为每个块都携带用量统计，False时只在最后一个块提供用量统计

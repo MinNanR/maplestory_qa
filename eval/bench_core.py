@@ -214,12 +214,10 @@ class ProbeItem:
 
 Retriever = Callable[[Sequence[str], int], list[Hit]]
 
-# 分词器标识。写进产物，才能解释"两次 run 为什么不一样"。
-# 前缀表示这份分词来自哪里：bench 内部实现，还是 backend 的生产实现。
-# 后者一旦改动，标签本身不会跟着变 —— 所以标签里带上实现来源。
-TOK_BACKEND = "backend:cjk_char"
-TOK_BENCH_UNI = "bench:cjk_char"
-TOK_BENCH_UNI_BI = "bench:cjk_char+bigram"
+# 分词器标识由 `_tok_label()` 按**语义探测**后写入产物，不再写死常量：
+# backend 的分词实现会演进（W3-a 就把它从单字改成了单字+双字），
+# 写死的标签会在改动后继续撒谎，而产物恰恰是用来解释"两次 run 为什么不一样"的。
+TOK_UNKNOWN = "unknown"  # 尚未探测；RetrieverSpec 的默认值
 
 
 @dataclass(frozen=True)
@@ -229,7 +227,7 @@ class RetrieverSpec:
     fn: Retriever
     # 该检索器**实际使用**的分词器。必须逐检索器记录：
     # 只写一个全局值会在"基线用单字、变体用双字"时撒谎。
-    tokenizer: str = TOK_BENCH_UNI
+    tokenizer: str = TOK_UNKNOWN
 
 
 # ---------------------------------------------------------------------------
@@ -653,13 +651,31 @@ def _tokenize_uni_bi(text: str) -> list[str]:
                 i += 1
     return out
 
+def _tokenizer_kind(fn: Callable[[str], list[str]]) -> str:
+    """用一段探针文本判断分词器**当前**的语义，而不是按函数名猜。"""
+    try:
+        toks = set(fn("强化核心 HEXA"))
+    except Exception:  # noqa: BLE001 - 探测失败不该让整轮跑不起来
+        return TOK_UNKNOWN
+    uni, bi = "强" in toks, "强化" in toks
+    if uni and bi:
+        return "cjk_char+bigram"
+    if uni:
+        return "cjk_char"
+    if bi:
+        return "cjk_bigram"
+    return TOK_UNKNOWN
+
+
 def _tok_label(fn: Callable[[str], list[str]]) -> str:
     """分词器的可读标识（写进产物，否则"两次 run 为什么不一样"无从解释）。"""
     if fn is tokenize:
-        return TOK_BACKEND
-    if fn is _tokenize_uni_bi:
-        return TOK_BENCH_UNI_BI
-    return f"custom:{getattr(fn, '__name__', 'anonymous')}"
+        source = "backend"
+    elif fn is _tokenize_uni_bi:
+        source = "bench"
+    else:
+        source = f"custom({getattr(fn, '__name__', 'anonymous')})"
+    return f"{source}:{_tokenizer_kind(fn)}"
 
 
 def make_retrievers(
@@ -828,11 +844,11 @@ def make_retrievers(
         return [Hit(doc_id=d, score=s) for d, s in docs]
 
     def backend_search(queries: Sequence[str], k: int) -> list[Hit]:
-        """backend 的 `search_chunks` 在 bench 里的替身（W2 步骤 2 的校验入口）。
+        """backend 的 `search_chunks` 在 bench 里的替身（搬运校验用）。
 
-        为什么不是逐条比 chunk_id：`search_chunks` 的真实契约是**按文档归并**
-        （每篇取最高分片段），而 `chunk_global` 是纯 top-k 片段。两者的形状不同，
-        所以校验比的是"**文档顺序 + 每篇的首个片段**"（见 §步骤 2 的 parity 脚本）。
+        对照对象**随 backend 的配置变**：W3-b 之后 backend 加了标题加权与 bigram，
+        所以它不再与 `chunk_global` 对齐，而是与 `chunk_global_heading_a<α>` 对齐。
+        用 `--mode parity` 比较两者（默认会自动选对参考对象）。
 
         参数取"全部文档、每篇 1 段、预算不限"，把归并和预算都放到最松，
         这样剩下的差异只可能来自排序本身。
@@ -879,7 +895,9 @@ def make_retrievers(
         )
 
     specs: dict[str, RetrieverSpec] = {
-        "doc_level": RetrieverSpec("doc_level", "doc", doc_level, TOK_BACKEND),
+        "doc_level": RetrieverSpec(
+            "doc_level", "doc", doc_level, _tok_label(tokenize)
+        ),
         "chunk_global": RetrieverSpec(
             "chunk_global", "chunk", chunk_global, _tok_label(tokenize_fn)
         ),
@@ -889,10 +907,10 @@ def make_retrievers(
             "chunk_global_bi", "chunk", chunk_global_bi, _tok_label(tokenize_fn_bi)
         )
     specs["backend_search"] = RetrieverSpec(
-        "backend_search", "chunk", backend_search, TOK_BACKEND
+        "backend_search", "chunk", backend_search, _tok_label(tokenize)
     )
     specs["two_stage_nav"] = RetrieverSpec(
-        "two_stage_nav", "chunk", two_stage_nav, TOK_BACKEND
+        "two_stage_nav", "chunk", two_stage_nav, _tok_label(tokenize)
     )
 
     if heading_alphas:

@@ -65,6 +65,7 @@ from eval.bench_core import (
     Summary,
     TurnScore,
     TurnTarget,
+    _tokenize_uni_bi,
     aggregate,
     build_ledger,
     build_probe_items,
@@ -80,6 +81,7 @@ from eval.bench_core import (
     target_from_snapshot,
     validate_ledger,
 )
+from backend.knowledge.retrieval import tokenize as backend_tokenize
 from eval.case import Case, cases_hash, load_cases, validate_cases
 from eval.record import build_meta, load_run
 from eval.runner import select_cases
@@ -113,9 +115,10 @@ def _arg_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--mode",
-        choices=["ledger", "replay", "probe", "selfcheck"],
+        choices=["ledger", "replay", "probe", "selfcheck", "parity"],
         default="ledger",
-        help="ledger=只建台账（默认）；replay=回放校验；probe=跑探针检索；selfcheck=自检",
+        help="ledger=只建台账（默认）；replay=回放校验；probe=跑探针检索；"
+             "selfcheck=自检；parity=生产函数 vs bench 变体的搬运校验",
     )
     parser.add_argument(
         "--case", action="append", default=None, metavar="CASE_ID",
@@ -149,6 +152,14 @@ def _arg_parser() -> argparse.ArgumentParser:
         "--heading-alpha", action="append", type=float, default=None, metavar="A",
         help="W3-b：注册标题加权变体，可重复传做 α 扫描（如 --heading-alpha 0.5 "
              "--heading-alpha 1 --heading-alpha 2）；不给则不注册",
+    )
+    parser.add_argument(
+        "--retriever-a", default=None, metavar="NAME",
+        help="parity 模式的左边（默认 backend_search，即生产函数）",
+    )
+    parser.add_argument(
+        "--retriever-b", default=None, metavar="NAME",
+        help="parity 模式的右边（默认按 settings.heading_alpha 选 chunk_global_heading_a<α>）",
     )
     parser.add_argument(
         "--out-dir", default="./bench_out", metavar="DIR",
@@ -589,6 +600,110 @@ def cmd_replay(args: argparse.Namespace, cases: Sequence[Case]) -> int:
     return 0 if report.ok else 1
 
 
+def _doc_sequence(hits: Sequence[Hit]) -> tuple[list[str], dict[str, str]]:
+    """把有序命中折成（文档顺序，每篇首个片段）。"""
+    order: list[str] = []
+    first: dict[str, str] = {}
+    for h in hits:
+        if h.doc_id not in first:
+            first[h.doc_id] = h.chunk_id
+            order.append(h.doc_id)
+    return order, first
+
+
+def cmd_parity(args: argparse.Namespace, cases: Sequence[Case]) -> int:
+    """生产函数 vs bench 变体：比对"文档顺序 + 每篇首片段"。
+
+    为什么不逐条比 chunk_id：`search_chunks` 按文档归并（每篇 1 段），
+    `chunk_global*` 是纯 top-k 片段，两者形状不同；能对齐的只有**文档顺序**。
+    篇内首片段的 tie-break（全局 `chunk_id` vs 篇内 `seq`）允许不同，单独计数通报。
+
+    默认配对会跟着 backend 的配置走：
+        A = backend_search（生产 `search_chunks`）
+        B = chunk_global_heading_a<settings.heading_alpha>
+    这样 W3-b 之后对照不会"自动失效"——变的是参考对象，不是校验本身。
+    """
+    ledger, targets = load_ledger(cases)
+    try:
+        items = [
+            i
+            for i in build_probe_items(args.input, targets, args.probe)
+            if i.target.scored
+        ]
+    except (ValueError, FileNotFoundError) as e:
+        print(f"[parity] 输入构造失败：{e}")
+        return 2
+
+    alpha = settings.heading_alpha
+    a_name = args.retriever_a or "backend_search"
+    b_name = args.retriever_b or f"chunk_global_heading_a{alpha:g}"
+    specs = make_retrievers(
+        ledger,
+        chunk_min_score=CHUNK_MIN_SCORE,
+        nav_docs=NAV_DOCS,
+        heading_alphas=(alpha,),
+    )
+    missing = [n for n in (a_name, b_name) if n not in specs]
+    if missing:
+        print(f"[parity] 未知的检索器：{missing}（可用：{sorted(specs)}）")
+        return 2
+    a, b = specs[a_name], specs[b_name]
+
+    same_tok = backend_tokenize("强化核心 HEXA") == _tokenize_uni_bi("强化核心 HEXA")
+    print(f"[parity] A={a_name}  tokenizer={a.tokenizer}")
+    print(f"[parity] B={b_name}  tokenizer={b.tokenizer}")
+    print(f"[parity] backend 分词 == bench(uni+bi) 语义：{same_tok}")
+    print(f"[parity] backend heading_alpha = {alpha}")
+    if not same_tok:
+        print(
+            "[parity][WARN] backend 的分词与 bench 变体不同 —— "
+            "差异可能来自分词，不是搬运错误"
+        )
+
+    kmax = len(ledger.chunks)
+    checked = doc_bad = chunk_bad = 0
+    details: list[tuple[str, int, list[str], list[str]]] = []
+    for item in items:
+        checked += 1
+        oa, fa = _doc_sequence(a.fn(item.queries, kmax))
+        ob, fb = _doc_sequence(b.fn(item.queries, kmax))
+        if oa != ob:
+            doc_bad += 1
+            if len(details) < 5:
+                details.append(
+                    (item.target.case_id, item.target.turn_idx, oa[:6], ob[:6])
+                )
+        else:
+            for d in ob:
+                if fa.get(d) != fb.get(d):
+                    chunk_bad += 1
+                    break
+
+    print(
+        f"\n[parity] 请求 {checked} 条 | 文档顺序不一致 {doc_bad} | "
+        f"每篇首片段不一致（tie-break 允许）{chunk_bad}"
+    )
+    if details:
+        print("\n[parity] 前几处文档顺序差异：")
+        for case_id, turn_idx, oa, ob in details:
+            print(f"  ✗ {case_id}:t{turn_idx}")
+            print(f"      A: {oa}")
+            print(f"      B: {ob}")
+        print(
+            "\n诊断顺序（别瞎猜）：\n"
+            "  1) backend 分词与 bench 变体是否一致（看上面的 same_tok）\n"
+            "  2) backend heading_alpha 与 bench 的 α 是否一致\n"
+            "  3) 两边的 tie-break 是否一致（全局 chunk_id vs 篇内 seq）\n"
+            "  4) 知识库/分块参数是否漂移（先跑 --mode selfcheck 的 ledger_invariants）"
+        )
+    elif chunk_bad:
+        print(
+            "[parity] 文档顺序完全一致，只有首片段因同分 tie-break 不同 —— "
+            "属预期，不算搬运错误"
+        )
+    return 0 if doc_bad == 0 else 1
+
+
 def cmd_probe(args: argparse.Namespace, cases: Sequence[Case]) -> int:
     ledger, targets = load_ledger(cases)
     try:
@@ -959,6 +1074,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_replay(args, cases)
         if args.mode == "selfcheck":
             return cmd_selfcheck(args, cases)
+        if args.mode == "parity":
+            return cmd_parity(args, cases)
         return cmd_probe(args, cases)
     except NotImplementedError as e:
         # 骨架已就绪、判定还没写：给一句人话，而不是一整页 traceback。

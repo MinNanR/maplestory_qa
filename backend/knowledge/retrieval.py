@@ -46,13 +46,36 @@ _WORD_RE = re.compile(r"[a-zA-Z0-9]+")
 
 
 def tokenize(text: str) -> list[str]:
-    """极简词元化：小写；连续 ASCII 字母/数字为一个词元；每个 CJK 单字一个词元。"""
+    """单字 + 相邻双字（bigram）混合分词
+
+    CJK 连续片段内同时产出 unigram 与 bigram，ASCII 仍按整词：
+        "强化核心" → 强 化 核 心 强化 化核 核心
+    保留 unigram 是兜底：bigram 要求两字连续，单字至少还能召回；
+    纯 bigram 会让"只命中一个字"的查询彻底落空。
+    """
     text = (text or "").lower()
-    tokens = _WORD_RE.findall(text)
-    for ch in text:
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
         if "\u4e00" <= ch <= "\u9fff":
-            tokens.append(ch)
-    return tokens
+            # 收集连续 CJK 片段：bigram 只在片段内生成，不跨标点/空格
+            j = i
+            while j < n and "\u4e00" <= text[j] <= "\u9fff":
+                j += 1
+            seg = text[i:j]
+            out.extend(seg)                                      # unigram
+            out.extend(seg[k : k + 2] for k in range(len(seg) - 1))  # bigram
+            i = j
+        else:
+            m = _WORD_RE.match(text, i)
+            if m:
+                out.append(m.group())
+                i = m.end()
+            else:
+                i += 1
+    return out
+
 
 
 class Bm25Index:
@@ -115,6 +138,7 @@ _CHUNKS: dict[str, KnowledgeChunk] = {}  # chunk_id -> chunk
 _CHUNK_OF_DOC: dict[str, list[str]] = {}  # doc_id -> [按 seq 排序的 chunk_id]
 _DOC_CHARS: dict[str, int] = {}  # doc_id -> 文档全部分块字符数
 _FINGERPRINT: tuple[int, int] | None = None
+_CHUNK_HEADING_TOKENS: dict[str, set[str]] = {} # chunk_id -> 该片段标题路径的词元集合（用于标题命中加成）
 
 
 def _fingerprint() -> tuple[int, int]:
@@ -134,7 +158,7 @@ def _fingerprint() -> tuple[int, int]:
 
 
 def _ensure_indexes() -> None:
-    global _DOC_INDEX, _CHUNK_INDEX, _CHUNKS, _CHUNK_OF_DOC, _DOC_CHARS, _FINGERPRINT
+    global _DOC_INDEX, _CHUNK_INDEX, _CHUNKS, _CHUNK_OF_DOC, _DOC_CHARS, _FINGERPRINT, _CHUNK_HEADING_TOKENS
     fp = _fingerprint()
     if fp == _FINGERPRINT and _DOC_INDEX is not None:
         return
@@ -144,6 +168,7 @@ def _ensure_indexes() -> None:
     chunks: dict[str, KnowledgeChunk] = {}
     chunk_of_doc: dict[str, list[str]] = {}
     doc_chars: dict[str, int] = {}
+    chunk_heading_tokens: dict[str, set[str]] = {}
 
     for doc_id in sorted(KNOWLEDGE_CATALOG):
         info = KNOWLEDGE_CATALOG[doc_id]
@@ -173,6 +198,7 @@ def _ensure_indexes() -> None:
             ids.append(c.chunk_id)
             total += len(c.text)
             chunk_index.add_doc(c.chunk_id, tokenize(c.text))
+            chunk_heading_tokens[c.chunk_id] = set(tokenize(c.heading_path))
         chunk_of_doc[doc_id] = ids
         doc_chars[doc_id] = total
 
@@ -185,7 +211,26 @@ def _ensure_indexes() -> None:
     _CHUNK_OF_DOC = chunk_of_doc
     _DOC_CHARS = doc_chars
     _FINGERPRINT = fp
+    _CHUNK_HEADING_TOKENS = chunk_heading_tokens
 
+
+def _rank_chunks(q_tokens: list[str]) -> list[tuple[str, float]]:
+    """_CHUNK_INDEX 的 BM25 分数 × 标题命中加成，按分数降序返回。
+
+    加权的目的是**改顺序**，所以这里必须重新排序；`(-score, chunk_id)` 的
+    tie-break 与 Bm25Index.score 保持一致，否则同分片段的顺序会随实现漂移。
+    """
+    if not q_tokens:
+        return []
+    heading_alpha = settings.heading_alpha
+    q_set = set(q_tokens)
+    token_len = len(q_set)
+    scores: dict[str, float] = {}
+    for cid, score in _CHUNK_INDEX.score(q_tokens):
+        heading = _CHUNK_HEADING_TOKENS.get(cid)
+        weight = len(q_set & heading) / token_len if heading else 0.0
+        scores[cid] = score * (1.0 + heading_alpha * weight)
+    return sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
 
 # ---------------------------------------------------------------------------
 # 公开 API
@@ -259,7 +304,7 @@ def retrieve_chunks(
 
     q_tokens = tokenize(query)
     doc_score = dict(_DOC_INDEX.score(q_tokens))
-    chunk_score = dict(_CHUNK_INDEX.score(q_tokens))
+    chunk_score = dict(_rank_chunks(q_tokens))
 
     def rank_ids(doc_id: str) -> list[str]:
         return sorted(
@@ -321,7 +366,7 @@ def retrieve_chunks_in_doc(
     q_tokens = []
     for query in queries:
         q_tokens.extend(tokenize(query))
-    chunk_score = dict(_CHUNK_INDEX.score(q_tokens))
+    chunk_score = dict(_rank_chunks(q_tokens))
     
     def rank_ids(doc_id: str) -> list[str]:
         return sorted(
@@ -367,7 +412,7 @@ def search_chunks(
     
     # 全库片段降序。文档分 = 该文档最佳片段的分（降序里首次出现即最高），
     # 所以这里用片段索引反推，不需要再跑一遍 _DOC_INDEX。
-    ranked = _CHUNK_INDEX.score(q_tokens)
+    ranked = _rank_chunks(q_tokens)
     chunk_score = dict(ranked)
     doc_score: dict[str, float] = {}
     for _cid, _score in ranked:
