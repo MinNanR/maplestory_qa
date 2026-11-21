@@ -146,6 +146,11 @@ def _arg_parser() -> argparse.ArgumentParser:
         help="只跑指定检索器（可重复传）；默认全部",
     )
     parser.add_argument(
+        "--heading-alpha", action="append", type=float, default=None, metavar="A",
+        help="W3-b：注册标题加权变体，可重复传做 α 扫描（如 --heading-alpha 0.5 "
+             "--heading-alpha 1 --heading-alpha 2）；不给则不注册",
+    )
+    parser.add_argument(
         "--out-dir", default="./bench_out", metavar="DIR",
         help="产物根目录（默认 ./bench_out，已 gitignore）",
     )
@@ -263,6 +268,10 @@ def render_retriever(
             f"  ⚠️ 含 retrieve_chunks 的「每篇至少一段」兜底，anchor_hit 偏高；"
             f"候选文档已压到 {NAV_DOCS} 篇，否则会低估粗搜的收益"
         )
+    if name == "in_doc" or name.startswith("in_doc_heading_"):
+        print("  · 固定 top-1 文档后的**篇内**排序（生产 retrieval_in_document 的形态）")
+    if "heading" in name:
+        print("  · 标题命中加成：score × (1 + α × 标题命中率)，用 --heading-alpha 指定 α")
 
     header = f"{'category':<16}{'n':>4}{'skip':>5}"
     header += "".join(f"{'R@' + str(k):>8}" for k in ks)
@@ -415,15 +424,19 @@ def build_product(
     ledger: ChunkLedger,
     results: dict[str, tuple[RetrieverSpec, list[TurnScore], dict[str, Summary], Summary]],
     ks: Sequence[int],
+    params_extra: dict | None = None,
 ) -> dict:
     st = ledger.stats
+    params = params_snapshot({name: r[0] for name, r in results.items()})
+    if params_extra:
+        params.update(params_extra)
     return {
         "bench_version": 1,
         "mode": mode,
         "input": input_kind,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "meta": build_meta(list(cases)),
-        "params": params_snapshot({name: r[0] for name, r in results.items()}),
+        "params": params,
         "ledger": {
             "docs": st.docs,
             "chunks": st.chunks,
@@ -602,7 +615,10 @@ def cmd_probe(args: argparse.Namespace, cases: Sequence[Case]) -> int:
             print(f"[probe][WARN] {note}")
 
     all_specs = make_retrievers(
-        ledger, chunk_min_score=CHUNK_MIN_SCORE, nav_docs=NAV_DOCS
+        ledger,
+        chunk_min_score=CHUNK_MIN_SCORE,
+        nav_docs=NAV_DOCS,
+        heading_alphas=tuple(args.heading_alpha or ()),
     )
     selected = _select_retrievers(all_specs, args.retriever)
 
@@ -628,6 +644,7 @@ def cmd_probe(args: argparse.Namespace, cases: Sequence[Case]) -> int:
         ledger=ledger,
         results=results,
         ks=KS,
+        params_extra={"heading_alphas": list(args.heading_alpha or [])},
     )
     stem = f"{cases_hash(cases)}.probe.{args.input}"
     path = write_product(product, args.out_dir, stem)

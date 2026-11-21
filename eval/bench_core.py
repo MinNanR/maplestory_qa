@@ -667,6 +667,7 @@ def make_retrievers(
     *,
     tokenize_fn: Callable[[str], list[str]] = tokenize,
     tokenize_fn_bi: Callable[[str], list[str]] | None = _tokenize_uni_bi,
+    heading_alphas: Sequence[float] = (),
     chunk_min_score: float = 0.0,
     nav_docs: int = 3,
 ) -> dict[str, RetrieverSpec]:
@@ -679,8 +680,14 @@ def make_retrievers(
     two_stage_nav    目录前 N 篇 → 篇内取片段（现状路径的近似，见下面的告警）
     rrf              空壳，W3-c 再实现
 
-    为什么要一次建两份索引：分词器是**被测变量**，必须在同一次 run 里同时出现
-    基线与此变体，才能用 `--diff` 直接比较；否则每换一次都要改代码再跑一遍。
+    `heading_alphas` 非空时（W3-b），额外注册：
+
+    in_doc                   固定 top-1 文档后的篇内排序（生产 `retrieval_in_document` 的形态）
+    in_doc_heading_a{α}      同上 + 标题命中加成
+    chunk_global_heading_a{α} 全局检索 + 标题命中加成
+
+    `in_doc` 是这组的**对照**：同一篇文档、同一份预算，只差排序公式。
+    没有它，就分不清"标题加权有用"和"文档选对了"。
     """
 
     def _build_index(fn: Callable[[str], list[str]]) -> Bm25Index:
@@ -718,6 +725,103 @@ def make_retrievers(
         if bi_index is not None and tokenize_fn_bi is not None
         else None
     )
+
+    def _heading_sets(tokenize_fn: Callable[[str], list[str]]) -> dict[str, set[str]]:
+        """每个片段的标题词元集合（heading_path 为空 → 空集）。"""
+        return {
+            cid: set(tokenize_fn(ci.heading_path or ""))
+            for cid, ci in ledger.chunks.items()
+        }
+
+    def _boost(score: float, q_set: set[str], heading: set[str], alpha: float) -> float:
+        """标题命中率加成。
+
+        用**乘性**而不是加性：BM25 分数跨查询差一个量级（5~150），
+        加一个 0~1 的常数等于没加。`alpha=1` 表示标题全中最多翻倍。
+        """
+        if not alpha or not q_set or not heading:
+            return score
+        return score * (1.0 + alpha * (len(q_set & heading) / len(q_set)))
+
+    def _global_heading(
+        index: Bm25Index, tokenize_fn: Callable[[str], list[str]], alpha: float
+    ) -> Retriever:
+        """全库片段检索 + 标题命中加成（W3-b 的全局形态）。"""
+        hs = _heading_sets(tokenize_fn)
+
+        def run(queries: Sequence[str], k: int) -> list[Hit]:
+            q_tokens: list[str] = []
+            for q in queries:
+                q_tokens.extend(tokenize_fn(q))
+            q_set = set(q_tokens)
+            scored = [
+                (cid, _boost(s, q_set, hs.get(cid, set()), alpha))
+                for cid, s in index.score(q_tokens)
+            ]
+            scored.sort(key=lambda kv: (-kv[1], kv[0]))
+            hits: list[Hit] = []
+            for cid, score in scored:
+                if score < chunk_min_score:
+                    break
+                hits.append(
+                    Hit(doc_id=ledger.chunks[cid].doc_id, chunk_id=cid, score=score)
+                )
+                if len(hits) >= k:
+                    break
+            return hits
+
+        return run
+
+    def _in_doc(
+        index: Bm25Index, tokenize_fn: Callable[[str], list[str]], alpha: float
+    ) -> Retriever:
+        """固定 top-1 文档后的**篇内**排序 —— 生产 `retrieval_in_document` 的形态。
+
+        与 two_stage_nav 的区别：一次只覆盖一篇，且没有"每篇至少一段"的兜底。
+        所以它量的是"篇内排序好不好"，而不是"多篇之间怎么分配预算"。
+        这正是 004 §7 A 组（doc=1.0 但 ctx=0.0）所处的层次。
+        """
+        hs = _heading_sets(tokenize_fn) if alpha else {}
+
+        def run(queries: Sequence[str], k: int) -> list[Hit]:
+            q = _merge_queries(queries)
+            docs = [d for d, _ in retrieve_documents(q, top_n=1)]
+            if not docs:
+                return []
+            doc_id = docs[0]
+
+            q_tokens: list[str] = []
+            for x in queries:
+                q_tokens.extend(tokenize_fn(x))
+            q_set = set(q_tokens)
+            raw = dict(index.score(q_tokens))
+            memo: dict[str, float] = {}
+
+            def sc(cid: str) -> float:
+                if cid not in memo:
+                    memo[cid] = _boost(
+                        raw.get(cid, 0.0), q_set, hs.get(cid, set()), alpha
+                    )
+                return memo[cid]
+
+            ids = sorted(
+                ledger.docs[doc_id], key=lambda c: (-sc(c), ledger.chunks[c].seq)
+            )
+            out: list[Hit] = []
+            used = 0
+            budget = settings.max_chars_per_tool_call
+            limit = min(k, settings.chunk_top_k)
+            for cid in ids:
+                if len(out) >= limit:
+                    break
+                text_len = len(ledger.chunks[cid].text)
+                if used + text_len > budget:
+                    continue  # 与生产一致：装不下就跳过，不终止
+                out.append(Hit(doc_id=doc_id, chunk_id=cid, score=sc(cid)))
+                used += text_len
+            return out
+
+        return run
 
     def doc_level(queries: Sequence[str], k: int) -> list[Hit]:
         docs = retrieve_documents(_merge_queries(queries), top_n=k)
@@ -790,6 +894,35 @@ def make_retrievers(
     specs["two_stage_nav"] = RetrieverSpec(
         "two_stage_nav", "chunk", two_stage_nav, TOK_BACKEND
     )
+
+    if heading_alphas:
+        label = _tok_label(tokenize_fn)
+        specs["in_doc"] = RetrieverSpec(
+            "in_doc", "chunk", _in_doc(chunk_index, tokenize_fn, 0.0), label
+        )
+        for alpha in heading_alphas:
+            tag = f"a{alpha:g}"
+            specs[f"in_doc_heading_{tag}"] = RetrieverSpec(
+                f"in_doc_heading_{tag}",
+                "chunk",
+                _in_doc(chunk_index, tokenize_fn, float(alpha)),
+                label,
+            )
+            specs[f"chunk_global_heading_{tag}"] = RetrieverSpec(
+                f"chunk_global_heading_{tag}",
+                "chunk",
+                _global_heading(chunk_index, tokenize_fn, float(alpha)),
+                label,
+            )
+            # 组合变体：bigram + 标题加权。两刀若可叠加，最终进 backend 的就是它。
+            if bi_index is not None and tokenize_fn_bi is not None:
+                specs[f"chunk_global_bi_heading_{tag}"] = RetrieverSpec(
+                    f"chunk_global_bi_heading_{tag}",
+                    "chunk",
+                    _global_heading(bi_index, tokenize_fn_bi, float(alpha)),
+                    _tok_label(tokenize_fn_bi),
+                )
+
     specs["rrf"] = RetrieverSpec("rrf", "chunk", rrf, "n/a")
     return specs
 
