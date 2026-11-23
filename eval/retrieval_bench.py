@@ -526,8 +526,13 @@ def cmd_replay(args: argparse.Namespace, cases: Sequence[Case]) -> int:
     report = check_replay(bundle)
     ok_ret = f"{report.matched_retrieval}/{report.checked_retrieval}"
     ok_cat = f"{report.matched_catalog}/{report.checked_catalog}"
-    flag = "✅" if report.ok else "❌"
-    print(f"[replay] 检索类逐位一致 {ok_ret} {flag}    目录类字符数一致 {ok_cat} {flag}")
+    # 两个计数要各自给结论：否则目录类明明 30/30，也会跟着检索类的失败显示 ❌。
+    ret_ok = report.matched_retrieval == report.checked_retrieval
+    cat_ok = report.matched_catalog == report.checked_catalog
+    print(
+        f"[replay] 检索类逐位一致 {ok_ret} {'✅' if ret_ok else '❌'}    "
+        f"目录类字符数一致 {ok_cat} {'✅' if cat_ok else '❌'}"
+    )
 
     # 返回空片段的检索调用：不是错，是"按这些参数没找到"。
     # 基线里唯一的一条是模型编了个不存在的 doc_id（skill_kali，真实是 skill_khali）——

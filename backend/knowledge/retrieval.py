@@ -31,6 +31,7 @@ import argparse
 import math
 from pathlib import Path
 import re
+from difflib import get_close_matches
 
 from backend.config import settings
 from backend.knowledge.chunker import KnowledgeChunk, split_document
@@ -38,7 +39,7 @@ from backend.knowledge.knowledge import (
     DEFAULT_KNOWLEDGE_DIR,
     KNOWLEDGE_CATALOG,
     get_knowledge,
-    parse_meta_file
+    parse_meta_file,
 )
 
 # 词元化：ASCII 字母数字整段为词元；CJK 单字为词元（配合 meta 关键词/同义词使用）
@@ -64,7 +65,7 @@ def tokenize(text: str) -> list[str]:
             while j < n and "\u4e00" <= text[j] <= "\u9fff":
                 j += 1
             seg = text[i:j]
-            out.extend(seg)                                      # unigram
+            out.extend(seg)  # unigram
             out.extend(seg[k : k + 2] for k in range(len(seg) - 1))  # bigram
             i = j
         else:
@@ -75,7 +76,6 @@ def tokenize(text: str) -> list[str]:
             else:
                 i += 1
     return out
-
 
 
 class Bm25Index:
@@ -138,7 +138,9 @@ _CHUNKS: dict[str, KnowledgeChunk] = {}  # chunk_id -> chunk
 _CHUNK_OF_DOC: dict[str, list[str]] = {}  # doc_id -> [按 seq 排序的 chunk_id]
 _DOC_CHARS: dict[str, int] = {}  # doc_id -> 文档全部分块字符数
 _FINGERPRINT: tuple[int, int] | None = None
-_CHUNK_HEADING_TOKENS: dict[str, set[str]] = {} # chunk_id -> 该片段标题路径的词元集合（用于标题命中加成）
+_CHUNK_HEADING_TOKENS: dict[str, set[str]] = (
+    {}
+)  # chunk_id -> 该片段标题路径的词元集合（用于标题命中加成）
 
 
 def _fingerprint() -> tuple[int, int]:
@@ -231,6 +233,7 @@ def _rank_chunks(q_tokens: list[str]) -> list[tuple[str, float]]:
         weight = len(q_set & heading) / token_len if heading else 0.0
         scores[cid] = score * (1.0 + heading_alpha * weight)
     return sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
+
 
 # ---------------------------------------------------------------------------
 # 公开 API
@@ -367,7 +370,7 @@ def retrieve_chunks_in_doc(
     for query in queries:
         q_tokens.extend(tokenize(query))
     chunk_score = dict(_rank_chunks(q_tokens))
-    
+
     def rank_ids(doc_id: str) -> list[str]:
         return sorted(
             _CHUNK_OF_DOC[doc_id],
@@ -383,7 +386,7 @@ def retrieve_chunks_in_doc(
             chunk = _CHUNKS[chunk_id]
             selected.append(chunk)
             used_chars += len(chunk.text)
-            
+
     return selected
 
 
@@ -406,10 +409,7 @@ def search_chunks(
     q_tokens = []
     for query in queries:
         q_tokens.extend(tokenize(query))
-    
-    
 
-    
     # 全库片段降序。文档分 = 该文档最佳片段的分（降序里首次出现即最高），
     # 所以这里用片段索引反推，不需要再跑一遍 _DOC_INDEX。
     ranked = _rank_chunks(q_tokens)
@@ -419,19 +419,19 @@ def search_chunks(
         _doc_id = _CHUNKS[_cid].doc_id
         if _doc_id not in doc_score:
             doc_score[_doc_id] = _score
-    
+
     def rank_ids(doc_id: str) -> list[str]:
         return sorted(
             _CHUNK_OF_DOC[doc_id],
             key=lambda cid: (-chunk_score.get(cid, 0.0), _CHUNKS[cid].seq),
         )
-    
+
     doc_ids = list(doc_score.keys())
     if top_n_docs is not None:
         doc_ids = doc_ids[:top_n_docs]
-        
+
     doc_ids = [doc_id for doc_id in doc_ids if doc_score.get(doc_id, 0.0) >= min_score]
-    
+
     selected: list[str] = []
     used_chars = 0
 
@@ -443,7 +443,7 @@ def search_chunks(
         if chunk_ids and fits(chunk_ids[0]):
             selected.append(chunk_ids[0])
             used_chars += len(_CHUNKS[chunk_ids[0]].text)
-            
+
     for doc_id in doc_ids:
         for chunk_id in rank_ids(doc_id)[1:top_k_chunks]:
             if chunk_id in selected:
@@ -454,9 +454,9 @@ def search_chunks(
                 break
             selected.append(chunk_id)
             used_chars += len(_CHUNKS[chunk_id].text)
-            
+
     return [_CHUNKS[cid] for cid in selected]
-        
+
 
 def format_candidates(ids: list[str], max_chars: int = 3000) -> str:
     """把候选知识条目压缩成一行一条的紧凑文本（供意图解析 LLM 选择）。"""
@@ -485,28 +485,49 @@ def format_candidates(ids: list[str], max_chars: int = 3000) -> str:
 
 
 def build_knowledge_block(
-    chunks: list[KnowledgeChunk], *, with_doc_id: bool = False
-) -> str | None:
-    """把检索片段拼成注入用的 system 知识消息；无片段时返回 None。
+    chunks: list[KnowledgeChunk],
+    *,
+    with_doc_id: bool = False,
+    max_chars: int | None = None,
+) -> tuple[str, list[KnowledgeChunk]] | None:
+    """把检索片段拼成注入用的知识块，返回 (文本, 实际注入的片段)；无片段返回 None。
 
-    with_doc_id=True 时在片段头里带上 doc_id（仅 search_knowledge 使用）。
-    为什么默认 False：另外两个检索工具已经知道 doc_id，带上去只会白烧 token，
-    而且会改变它们的输出长度（重放校验会立刻变红）。
+    **预算按渲染后的长度算**（片段头 + 正文 + 分隔符），不是只算正文：
+    片段头会随片段数线性叠加，只算正文会让输出超出名义预算
+    （实测 138/269 次调用超 15%，最大 8070/6000）。
+
+    `structured["chunk_ids"]` 必须取自返回的第二个值 —— 给模型看的、给评测记分的
+    必须是同一批片段，否则会给"没进上下文"的片段记召回。
     """
     if not chunks:
         return None
+
     head = (
         "以下是按你的问题从知识库检索到的相关片段"
         "（片段可能不完整；若信息不足，请如实说明，不要编造）："
     )
-    parts = [head]
-    for i, c in enumerate(chunks, 1):
+    sep = "\n\n----\n\n"
+
+    def render(i: int, n: int, c: KnowledgeChunk) -> str:
         section = c.heading_path or c.title
-        label = f"{c.doc_id}（{c.title}）" if with_doc_id else c.title
-        parts.append(
-            f"【片段 {i}/{len(chunks)}｜文档：{label}｜章节：{section}】\n{c.text}"
-        )
-    return "\n\n----\n\n".join(parts)
+        if with_doc_id:
+            line = (
+                f"【片段 {i}/{n}｜doc_id: {c.doc_id}"
+                f"｜文档：{c.title}｜章节：{section}】"
+            )
+        else:
+            line = f"【片段 {i}/{n}｜文档：{c.title}｜章节：{section}】"
+        return f"{line}\n{c.text}"
+
+    # 从尾部逐个丢弃，直到渲染长度落进预算；至少保留 1 段。
+    # 段数变化会影响片段头的宽度，所以每次都按当前段数重渲染再比长度。
+    chosen = list(chunks)
+    while True:
+        n = len(chosen)
+        text = sep.join([head] + [render(i, n, c) for i, c in enumerate(chosen, 1)])
+        if max_chars is None or len(text) <= max_chars or n <= 1:
+            return text, chosen
+        chosen.pop()
 
 
 def build_sub_catalog(knowledge_dir: Path, max_chars: int | None = None) -> str:
@@ -514,6 +535,7 @@ def build_sub_catalog(knowledge_dir: Path, max_chars: int | None = None) -> str:
     ids = [e.id for e in meta.entries]
     if max_chars is None:
         from backend.config import settings
+
         max_chars = settings.knowledge_max_chars
     return format_candidates(ids=ids, max_chars=max_chars)
 
@@ -526,6 +548,29 @@ def get_chunk_text(chunk_id: str) -> str | None:
     _ensure_indexes()
     chunk = _CHUNKS.get(chunk_id)
     return chunk.text if chunk else None
+
+
+def resolve_doc_id(doc_id: str) -> tuple[str | None, list[str]]:
+    """把模型给的 doc_id 解析成目录里的真实 id，并给出相近候选。
+
+    返回 (真实 id, []) 或 (None, 候选列表)。提示文案由调用方（工具层）负责。
+    只做两件事：**下划线/连字符归一** 和 **相近候选**，不改写其它任何东西。
+    """
+    _ensure_indexes()  # 索引是懒建的：这里不先建，第一次调用会看到空字典
+    if doc_id in _CHUNK_OF_DOC:
+        return doc_id, []
+
+    normalized = doc_id.replace("_", "-")
+    if normalized in _CHUNK_OF_DOC:
+        return normalized, []
+
+    candidates = [i for i in _CHUNK_OF_DOC if normalized in i][:3]
+    if len(candidates) < 3:
+        more = get_close_matches(
+            normalized, list(_CHUNK_OF_DOC), 3 - len(candidates), cutoff=0.6
+        )
+        candidates.extend(c for c in more if c not in candidates)
+    return None, candidates
 
 
 def main() -> int:

@@ -70,9 +70,17 @@ async def case_shape():
         bad = [type(c).__name__ for c in chunks if not isinstance(c, KnowledgeChunk)]
         assert not bad, f"{label} 返回了非 KnowledgeChunk 元素：{bad}"
 
-    # 两个函数都要能被注入文本的构造函数直接消费（这里就是当初炸掉的那一步）
-    assert build_knowledge_block(multi), "retrieve_chunks 的结果喂不进 build_knowledge_block"
-    assert build_knowledge_block(single)
+    # 两个函数都要能被注入文本的构造函数直接消费（这里就是当初炸掉的那一步）。
+    # 返回值是 (文本, 实际注入的片段)：两个都要非空，且 injected 是 chunks 的前缀。
+    budget = settings.max_chars_per_tool_call
+    for label, chunks in (("retrieve_chunks", multi), ("retrieve_chunks_in_doc", single)):
+        built = build_knowledge_block(chunks, max_chars=budget)
+        assert built, f"{label} 的结果喂不进 build_knowledge_block"
+        text, kept = built
+        assert text and "片段 1/" in text, f"{label} 的注入文本不对"
+        assert kept, f"{label} 没有返回实际注入的片段"
+        assert [c.chunk_id for c in kept] == [c.chunk_id for c in chunks[: len(kept)]], \
+            f"{label} 的 injected 必须是原顺序的前缀"
 
 
 @case("2 零命中兜底：第一遍的'每文档至少一段'不因该段无分数而 KeyError")
@@ -87,7 +95,8 @@ async def case_zero_score_fallback():
     assert len(chunks) >= len(doc_ids), f"至少要覆盖每个传入文档：{len(chunks)} 段"
     covered = {c.doc_id for c in chunks}
     assert covered == set(doc_ids), f"兜底片段应覆盖每个传入文档：{covered}"
-    assert build_knowledge_block(chunks), "兜底片段也要能拼成注入文本"
+    built = build_knowledge_block(chunks, max_chars=settings.max_chars_per_tool_call)
+    assert built and built[0], "兜底片段也要能拼成注入文本"
 
 
 @case("3 真实参数回归：d175e0da 里失败的 6 次调用现在都要成功")
@@ -96,8 +105,11 @@ async def case_real_world_queries():
     for query in REAL_QUERIES:
         chunks = retrieve_chunks(query, doc_ids)
         assert chunks, f"{query!r} 应有命中"
-        block = build_knowledge_block(chunks)
+        block, kept = build_knowledge_block(
+            chunks, max_chars=settings.max_chars_per_tool_call
+        )
         assert block and "片段 1/" in block, f"{query!r} 的注入文本不对"
+        assert kept, f"{query!r} 没有返回实际注入的片段"
 
         out = retrieval_among_document(doc_ids=doc_ids, retrieval_text=query)
         assert out.text and not out.text.startswith("未能找到"), \
@@ -130,6 +142,11 @@ async def case_budget_and_hallucination():
     assert chunks, "预算缩小后仍应有命中"
     total = sum(len(c.text) for c in chunks)
     assert total <= 3000, f"超出字符预算：{total}"
+
+    # 渲染后的长度也必须落在预算内：片段头会额外占字符，只卡正文是不够的
+    block, kept = build_knowledge_block(chunks, max_chars=3000)
+    assert block and len(block) <= 3000, f"渲染后仍超预算：{len(block)} > 3000"
+    assert kept, "至少应保留 1 段"
 
     # 幻觉 id：全部无效时返回空、部分无效时静默丢掉 —— 两种都不许抛异常
     assert retrieve_chunks("HEXA", ["no-such-doc-id"]) == []

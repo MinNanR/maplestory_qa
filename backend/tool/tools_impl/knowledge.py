@@ -10,7 +10,8 @@ from backend.knowledge.retrieval import (
     retrieve_chunks,
     build_knowledge_block,
     build_sub_catalog,
-    search_chunks
+    search_chunks,
+    resolve_doc_id
 )
 from backend.config import settings
 import json
@@ -47,7 +48,9 @@ def read_knowledge_catalog() -> str:
 
 
 @dispatcher.register
-def read_knowledge_sub_catalog(folder: str, max_chars: int | None = settings.max_chars_per_tool_call) -> str:
+def read_knowledge_sub_catalog(
+    folder: str, max_chars: int | None = settings.max_chars_per_tool_call
+) -> str:
     """查看某个分类下的知识条目清单（条目 id、标题、描述、关键词）。
 
     何时用：已经知道大致分类，但不确定该读哪一篇具体文档时。
@@ -65,7 +68,11 @@ def read_knowledge_sub_catalog(folder: str, max_chars: int | None = settings.max
 
 
 @dispatcher.register
-def retrieval_in_document(doc_id: str, retrieval_texts: list[str], max_chars: int | None = settings.max_chars_per_tool_call) -> ToolOutput:
+def retrieval_in_document(
+    doc_id: str,
+    retrieval_texts: list[str],
+    max_chars: int | None = settings.max_chars_per_tool_call,
+) -> ToolOutput:
     """在**一个**指定文档内部，按关键词检回相关原文片段。
 
     何时用：已经拿到确切的 doc_id，需要该文档中与问题相关的原文
@@ -79,20 +86,54 @@ def retrieval_in_document(doc_id: str, retrieval_texts: list[str], max_chars: in
         doc_id (string): 目标文档 id，必须原样取自目录工具返回的条目 id，不要自己拼写、猜测或改写
         retrieval_texts (list[string]): 1~3 个具体关键词（技能英文名、系统名、数值项），多个关键词会合并打分；不要把用户的整句问题当关键词传入
     """
-    chunks = retrieve_chunks_in_doc(retrieval_texts, doc_id, max_chars=max_chars)
+    resolved_id, candidates = resolve_doc_id(doc_id)
+    if resolved_id is None:
+        if candidates:
+            return ToolOutput(
+                text=(
+                    f"未能找到 doc_id='{doc_id}'，相近的有：{'、'.join(candidates)}。"
+                    "请原样复制 id（大小写、下划线/连字符都不能改）"
+                )
+            )
+        return ToolOutput(
+            text=f"未能找到 doc_id='{doc_id}'。请先用 read_knowledge_sub_catalog 取准确 id"
+        )
+
+    # 归一化纠正要告诉模型，但它是**额外**字符：预算里先扣掉，别让它把输出顶过上限
+    prefix = (
+        f"（doc_id '{doc_id}' 已按 '{resolved_id}' 处理）\n---\n"
+        if doc_id != resolved_id
+        else ""
+    )
+    budget = None if max_chars is None else max(0, max_chars - len(prefix))
+
+    chunks = retrieve_chunks_in_doc(retrieval_texts, resolved_id, max_chars=budget)
 
     if chunks:
         # chunk_ids 走 structured：只给观测/评测用，不进 text
         # （片段头里只有文档 title、没有 id，正文反解析不出来）
+        text, injected_chunks = build_knowledge_block(chunks, max_chars=budget)
         return ToolOutput(
-            text=build_knowledge_block(chunks=chunks),
-            structured={"chunk_ids": [c.chunk_id for c in chunks]},
+            text=prefix + text,
+            structured={"chunk_ids": [c.chunk_id for c in injected_chunks]},
         )
-    return ToolOutput(text="未能找到文档片段")
+
+    # id 是对的，只是关键词没命中 —— 这句必须和"id 找不到"区分开，
+    # 否则模型会以为 id 错了，转头去翻目录白跑一轮。
+    return ToolOutput(
+        text=(
+            f"《{resolved_id}》里没有命中这些关键词（{retrieval_texts}）。"
+            "换更具体的技能名/系统名再试，或先用 search_knowledge 确认原文用词。"
+        )
+    )
 
 
 @dispatcher.register
-def retrieval_among_document(doc_ids: list[str], retrieval_text: str, max_chars: int | None = settings.max_chars_per_tool_call) -> ToolOutput:
+def retrieval_among_document(
+    doc_ids: list[str],
+    retrieval_text: str,
+    max_chars: int | None = settings.max_chars_per_tool_call,
+) -> ToolOutput:
     """在多个指定文档中，按**一个**关键词检回相关原文片段（用于跨文档横向比较）。
 
     何时用：需要在 2 篇以上文档之间对比同一主题时，例如比较两个职业的同类技能、
@@ -107,14 +148,59 @@ def retrieval_among_document(doc_ids: list[str], retrieval_text: str, max_chars:
         doc_ids (list[string]): 目标文档 id 列表（2 篇以上），每个 id 都必须原样取自目录工具返回的条目 id
         retrieval_text (string): **一个**关键词字符串（技能英文名、系统名），不要传整句问题，也不要传数组
     """
-    chunks = retrieve_chunks(retrieval_text, doc_ids, max_chars=max_chars)
+    
+    resolved_ids: dict[str, str] = {}
+    invalid: dict[str, list[str]] = {}
+    for raw_id in doc_ids:
+        resolved_id, candidates = resolve_doc_id(raw_id)
+        if resolved_id is None:
+            invalid[raw_id] = candidates
+        else:
+            resolved_ids[raw_id] = resolved_id
+
+    def invalid_text() -> str:
+        parts = []
+        for bad_id, candidates in invalid.items():
+            if candidates:
+                parts.append(
+                    f"未能找到 doc_id='{bad_id}'，相近的有：{'、'.join(candidates)}。"
+                    "请原样复制 id（大小写、下划线/连字符都不能改）"
+                )
+            else:
+                parts.append(
+                    f"未能找到 doc_id='{bad_id}'。"
+                    "请先用 read_knowledge_sub_catalog 取准确 id"
+                )
+        return "\n".join(parts)
+
+    # 一个 id 写错不该让整次调用失败：有效的照常查，无效的在末尾列出候选
+    if not resolved_ids:
+        return ToolOutput(text=invalid_text() or "没有可检索的 doc_id")
+
+    notes = [
+        f"（doc_id '{raw}' 已按 '{real}' 处理）"
+        for raw, real in resolved_ids.items()
+        if raw != real
+    ]
+    prefix = ("\n".join(notes) + "\n---\n") if notes else ""
+    suffix = invalid_text()
+    overhead = len(prefix) + (len(suffix) + len("\n---\n") if suffix else 0)
+    budget = None if max_chars is None else max(0, max_chars - overhead)
+
+    valid_ids = list(dict.fromkeys(resolved_ids.values()))
+    chunks = retrieve_chunks(retrieval_text, valid_ids, max_chars=budget)
 
     if chunks:
+        text, injected_chunks = build_knowledge_block(chunks, max_chars=budget)
+        full = prefix + text + (("\n---\n" + suffix) if suffix else "")
         return ToolOutput(
-            text=build_knowledge_block(chunks=chunks),
-            structured={"chunk_ids": [c.chunk_id for c in chunks]},
+            text=full,
+            structured={"chunk_ids": [c.chunk_id for c in injected_chunks]},
         )
-    return ToolOutput(text="未能找到文档片段")
+
+    tail = f"这些文档里没有命中关键词 {retrieval_text!r}，换更具体的名字再试。"
+    return ToolOutput(text=((suffix + "\n" + tail) if suffix else tail))
+
 
 @dispatcher.register
 def search_knowledge(query: str) -> ToolOutput:
@@ -146,8 +232,11 @@ def search_knowledge(query: str) -> ToolOutput:
     )
 
     if chunks:
+        text, injected_chunks = build_knowledge_block(
+            chunks=chunks, with_doc_id=True, max_chars=settings.max_chars_per_tool_call
+        )
         return ToolOutput(
-            text=build_knowledge_block(chunks=chunks, with_doc_id=True),
-            structured={"chunk_ids": [c.chunk_id for c in chunks]},
+            text=text,
+            structured={"chunk_ids": [c.chunk_id for c in injected_chunks]},
         )
     return ToolOutput(text="未能找到文档片段")
