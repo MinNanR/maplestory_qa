@@ -39,6 +39,7 @@ from backend.knowledge.retrieval import (
 )
 from backend.tool.dispatcher import ToolCallRequest, ToolCallResult, dispatcher
 from backend.tool.tools_impl.knowledge import RETRIEVAL_TOOL_NAMES
+from backend.tool.tools_impl.boss import BOSS_TOOL_NAMES
 from eval.case import Case, norm
 from eval.record import RunRecord, load_run
 
@@ -957,8 +958,9 @@ class ReplayCall:
     span_idx: int
     tool: str
     params: str  # 录制里的原始 JSON 串，原样喂 dispatcher
-    kind: str  # "retrieval" | "catalog"
+    kind: str  # "retrieval" | "catalog" | "boss"
     expect_chunk_ids: tuple[str, ...]
+    expect_boss_ids: tuple[int, ...]
     expect_chars: int
 
 
@@ -979,6 +981,10 @@ class ReplayBundle:
     @property
     def n_catalog(self) -> int:
         return sum(1 for c in self.calls if c.kind == "catalog")
+
+    @property
+    def n_boss(self) -> int:
+        return sum(1 for c in self.calls if c.kind == "boss")
 
 
 def load_replay_calls(
@@ -1020,13 +1026,20 @@ def load_replay_calls(
                 if res.get("succeeded") is False:
                     bundle.skipped_failed += 1
                     continue
-                if name not in RETRIEVAL_TOOL_NAMES and not name.startswith(
-                    "read_knowledge_"
+                if (
+                    name not in RETRIEVAL_TOOL_NAMES
+                    and name not in BOSS_TOOL_NAMES
+                    and not name.startswith("read_knowledge_")
                 ):
                     bundle.skipped_other += 1
                     continue
 
-                kind = "retrieval" if name in RETRIEVAL_TOOL_NAMES else "catalog"
+                if name in RETRIEVAL_TOOL_NAMES:
+                    kind = "retrieval"
+                elif name in BOSS_TOOL_NAMES:
+                    kind = "boss"
+                else:
+                    kind = "catalog"
                 structured = res.get("structured") or {}
                 bundle.calls.append(
                     ReplayCall(
@@ -1037,6 +1050,7 @@ def load_replay_calls(
                         params=str(req.get("params") or "{}"),
                         kind=kind,
                         expect_chunk_ids=tuple(structured.get("chunk_ids") or ()),
+                        expect_boss_ids=tuple(structured.get("boss_ids") or ()),
                         expect_chars=int(res.get("chars_count") or 0),
                     )
                 )
@@ -1078,6 +1092,8 @@ class ReplayReport:
     matched_retrieval: int = 0
     checked_catalog: int = 0
     matched_catalog: int = 0
+    checked_boss: int = 0
+    matched_boss: int = 0
     mismatches: list[ReplayMismatch] = field(default_factory=list)
 
     @property
@@ -1088,20 +1104,25 @@ class ReplayReport:
 def check_replay(bundle: ReplayBundle) -> ReplayReport:
     """逐位比对（含顺序）。顺序有意义：build_knowledge_block 按它渲染 【片段 i/n】。
 
-    检索类比两组：chunk_ids（有序）+ chars_count；
-    目录类没有 chunk_ids（structured 为空），只比 chars_count。
+    三类各比各的：
+      检索类  比 chunk_ids（有序）+ chars_count
+      boss 类 比 structured.boss_ids（有序）+ chars_count
+      目录类  没有 id（structured 为空），只比 chars_count
     """
     report = ReplayReport()
     for call in bundle.calls:
-        is_retrieval = call.kind == "retrieval"
+        kind = call.kind
         report.checked += 1
-        if is_retrieval:
+        if kind == "retrieval":
             report.checked_retrieval += 1
+        elif kind == "boss":
+            report.checked_boss += 1
         else:
             report.checked_catalog += 1
 
         result = replay_call(call)
         got_ids = tuple((result.structured or {}).get("chunk_ids") or ())
+        got_boss = tuple((result.structured or {}).get("boss_ids") or ())
         actual_chars = len(result.content)
 
         mismatch: ReplayMismatch | None = None
@@ -1110,10 +1131,15 @@ def check_replay(bundle: ReplayBundle) -> ReplayReport:
                 call.case_id, call.turn_idx, call.tool, call.params,
                 "succeeded", True, result.error_msg,
             )
-        elif got_ids != call.expect_chunk_ids:
+        elif kind == "retrieval" and got_ids != call.expect_chunk_ids:
             mismatch = ReplayMismatch(
                 call.case_id, call.turn_idx, call.tool, call.params,
                 "chunk_ids", call.expect_chunk_ids, got_ids,
+            )
+        elif kind == "boss" and got_boss != call.expect_boss_ids:
+            mismatch = ReplayMismatch(
+                call.case_id, call.turn_idx, call.tool, call.params,
+                "boss_ids", call.expect_boss_ids, got_boss,
             )
         elif actual_chars != call.expect_chars:
             mismatch = ReplayMismatch(
@@ -1126,8 +1152,10 @@ def check_replay(bundle: ReplayBundle) -> ReplayReport:
             continue
 
         report.matched += 1
-        if is_retrieval:
+        if kind == "retrieval":
             report.matched_retrieval += 1
+        elif kind == "boss":
+            report.matched_boss += 1
         else:
             report.matched_catalog += 1
     return report

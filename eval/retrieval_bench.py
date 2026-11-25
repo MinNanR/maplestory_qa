@@ -518,7 +518,8 @@ def cmd_replay(args: argparse.Namespace, cases: Sequence[Case]) -> int:
     print(f"[replay] run={bundle.run_id}  录制 cases_hash={bundle.run_cases_hash or '(无)'}")
     print(
         f"[replay] 工具调用 {total} 次 → 可重放 {len(bundle.calls)}"
-        f"（检索 {bundle.n_retrieval} / 目录 {bundle.n_catalog}）"
+        f"（检索 {bundle.n_retrieval} / 目录 {bundle.n_catalog}"
+        f"{f' / BOSS {bundle.n_boss}' if bundle.n_boss else ''}）"
         f"  跳过：去重 {bundle.skipped_deduped} / 失败 {bundle.skipped_failed}"
         f" / 其他 {bundle.skipped_other}"
     )
@@ -529,10 +530,16 @@ def cmd_replay(args: argparse.Namespace, cases: Sequence[Case]) -> int:
     # 两个计数要各自给结论：否则目录类明明 30/30，也会跟着检索类的失败显示 ❌。
     ret_ok = report.matched_retrieval == report.checked_retrieval
     cat_ok = report.matched_catalog == report.checked_catalog
-    print(
-        f"[replay] 检索类逐位一致 {ok_ret} {'✅' if ret_ok else '❌'}    "
-        f"目录类字符数一致 {ok_cat} {'✅' if cat_ok else '❌'}"
-    )
+    parts = [
+        f"检索类逐位一致 {ok_ret} {'✅' if ret_ok else '❌'}",
+        f"目录类字符数一致 {ok_cat} {'✅' if cat_ok else '❌'}",
+    ]
+    if report.checked_boss:
+        boss_ok = report.matched_boss == report.checked_boss
+        parts.append(
+            f"BOSS 类 {report.matched_boss}/{report.checked_boss} {'✅' if boss_ok else '❌'}"
+        )
+    print("[replay] " + "    ".join(parts))
 
     # 返回空片段的检索调用：不是错，是"按这些参数没找到"。
     # 基线里唯一的一条是模型编了个不存在的 doc_id（skill_kali，真实是 skill_khali）——
@@ -581,6 +588,7 @@ def cmd_replay(args: argparse.Namespace, cases: Sequence[Case]) -> int:
             "replayable": len(bundle.calls),
             "retrieval": bundle.n_retrieval,
             "catalog": bundle.n_catalog,
+            "boss": bundle.n_boss,
             "skipped_deduped": bundle.skipped_deduped,
             "skipped_failed": bundle.skipped_failed,
             "skipped_other": bundle.skipped_other,

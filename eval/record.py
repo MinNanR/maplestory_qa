@@ -274,6 +274,50 @@ def git_meta() -> dict:
     }
 
 
+def _dir_fingerprint(root: Path) -> dict:
+    """目录指纹：按相对路径排序后逐文件哈希（路径 + 内容）。"""
+    files = sorted(p for p in root.rglob("*.md") if p.is_file())
+    digest = hashlib.sha1()
+    total = 0
+    for p in files:
+        data = p.read_bytes()
+        total += len(data)
+        digest.update(p.relative_to(root).as_posix().encode())
+        digest.update(b"\0")
+        digest.update(data)
+    return {
+        "path": str(root),
+        "files": len(files),
+        "bytes": total,
+        "sha1": digest.hexdigest()[:16],
+    }
+
+
+def data_sources_meta() -> dict:
+    """可变数据资产的指纹（代码、提示词之外的第三类输入）。
+
+    code_hash 覆盖代码、prompt_hash 覆盖提示词，但**数据**同样是会改变答案的输入：
+    `db/robot.db` 与 `knowledge/` 下的文档都可能变。没有这一项，两次 run 的
+    code/prompt 相同时，只要数据变了，分数差异就无从解释。
+
+    单个资产取不到时记 `error`，不让整个 meta 构建失败。
+    """
+    out: dict = {}
+    try:
+        from backend.knowledge.knowledge import DEFAULT_KNOWLEDGE_DIR
+
+        out["knowledge"] = _dir_fingerprint(DEFAULT_KNOWLEDGE_DIR)
+    except Exception as exc:  # noqa: BLE001
+        out["knowledge"] = {"error": f"{type(exc).__name__}: {exc}"}
+    try:
+        from backend.knowledge.boss_db import db_fingerprint
+
+        out["boss_db"] = db_fingerprint()
+    except Exception as exc:  # noqa: BLE001
+        out["boss_db"] = {"error": f"{type(exc).__name__}: {exc}"}
+    return out
+
+
 def build_meta(cases: list, extra: dict | None = None) -> dict:
     from backend.config import settings
 
@@ -285,6 +329,8 @@ def build_meta(cases: list, extra: dict | None = None) -> dict:
         "code_hash": code_hash(),
         "settings": {k: getattr(settings, k, None) for k in SNAPSHOT_SETTINGS},
         "pricing": {k: getattr(settings, k, None) for k in SNAPSHOT_PRICING},
+        # 数据指纹：与 code_hash / prompt_hash 并列，解释"同一份代码为什么分数不同"
+        "data_sources": data_sources_meta(),
         "python": platform.python_version(),
         "platform": sys.platform,
     }
