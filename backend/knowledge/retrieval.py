@@ -487,7 +487,6 @@ def format_candidates(ids: list[str], max_chars: int = 3000) -> str:
 def build_knowledge_block(
     chunks: list[KnowledgeChunk],
     *,
-    with_doc_id: bool = False,
     max_chars: int | None = None,
 ) -> tuple[str, list[KnowledgeChunk]] | None:
     """把检索片段拼成注入用的知识块，返回 (文本, 实际注入的片段)；无片段返回 None。
@@ -498,6 +497,11 @@ def build_knowledge_block(
 
     `structured["chunk_ids"]` 必须取自返回的第二个值 —— 给模型看的、给评测记分的
     必须是同一批片段，否则会给"没进上下文"的片段记召回。
+
+    片段头里带 `doc_id#序号`（= `chunk_id` 原样）：模型必须能**看见**才能引用。
+    这不是"顺手多打几个字符"—— 之前 chunk_id 只走 structured、不进上下文，
+    于是"答案标出处"在物理上做不到（W5 §0.1）。标题保留：它是模型判断
+    "这篇讲什么"的线索，比 id 更像人话。
     """
     if not chunks:
         return None
@@ -510,13 +514,10 @@ def build_knowledge_block(
 
     def render(i: int, n: int, c: KnowledgeChunk) -> str:
         section = c.heading_path or c.title
-        if with_doc_id:
-            line = (
-                f"【片段 {i}/{n}｜doc_id: {c.doc_id}"
-                f"｜文档：{c.title}｜章节：{section}】"
-            )
-        else:
-            line = f"【片段 {i}/{n}｜文档：{c.title}｜章节：{section}】"
+        line = (
+            f"【片段 {i}/{n}｜doc_id: {c.chunk_id}"
+            f"｜文档：{c.title}｜章节：{section}】"
+        )
         return f"{line}\n{c.text}"
 
     # 从尾部逐个丢弃，直到渲染长度落进预算；至少保留 1 段。
@@ -554,16 +555,31 @@ def resolve_doc_id(doc_id: str) -> tuple[str | None, list[str]]:
     """把模型给的 doc_id 解析成目录里的真实 id，并给出相近候选。
 
     返回 (真实 id, []) 或 (None, 候选列表)。提示文案由调用方（工具层）负责。
-    只做两件事：**下划线/连字符归一** 和 **相近候选**，不改写其它任何东西。
+    做四件事：**下划线/连字符归一**、**容忍误带上来的 `#片段号`**、
+    **容忍漏掉结尾连字符**、**相近候选**。
+
+    后两条是 W5 之后才需要的：
+      - 片段头现在写成 `doc_id: seren#2`（模型必须看得见才引得出），于是它会
+        把这个整串原样当作 `doc_id` 传回来（实测 `seren#2`、`skill_ark#101`、`kalos#3`）；
+      - 真实 id 里有一批以连字符结尾（`skill_arch-mage-fire-poison-`），
+        模型几乎总会漏掉那个结尾 `-`。
+    这两类都会让检索返回空片段、白烧一轮预算（定版 run 里 8 次空调用中 5 次属此类）。
     """
     _ensure_indexes()  # 索引是懒建的：这里不先建，第一次调用会看到空字典
-    if doc_id in _CHUNK_OF_DOC:
-        return doc_id, []
 
-    normalized = doc_id.replace("_", "-")
-    if normalized in _CHUNK_OF_DOC:
-        return normalized, []
+    # `seren#2` → `seren`：片段号是片段头的语法，不是 doc_id 的一部分。
+    stem = doc_id.split("#", 1)[0].strip()
 
+    for candidate_id in (doc_id, stem):
+        # 顺序有讲究：**先试原串**，再试归一化后的。
+        # 真实 id 里有一批本身带下划线（`skill_arch-mage-fire-poison-`），
+        # 无条件 `_`→`-` 会把它改成 `skill-arch-mage-fire-poison-`，永远对不上。
+        for raw in (candidate_id, candidate_id.replace("_", "-")):
+            for form in (raw, f"{raw}-"):
+                if form in _CHUNK_OF_DOC:
+                    return form, []
+
+    normalized = stem.replace("_", "-")
     candidates = [i for i in _CHUNK_OF_DOC if normalized in i][:3]
     if len(candidates) < 3:
         more = get_close_matches(

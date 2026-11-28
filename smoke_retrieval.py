@@ -22,6 +22,7 @@ build_knowledge_block 与工具层直接消费。
 from __future__ import annotations
 
 import asyncio
+import re
 import sys
 import traceback
 
@@ -130,8 +131,14 @@ async def case_tool_contract():
     assert all(cid.startswith(doc_ids[0]) for cid in single.structured["chunk_ids"]), \
         "retrieval_in_document 只许返回该文档的片段"
 
-    # chunk_ids 只给观测/评测用，不许混进给模型看的正文
-    assert "#0" not in multi.text.split("【")[0], "正文里混进了 chunk_id"
+    # 片段头必须带 `doc_id#序号`（= chunk_id 原样），且顺序与 structured 完全一致：
+    # 模型要能**看见**出处才引得出（W5-4 改的正是这条契约）。
+    # 旧契约是"chunk_id 只给评测、不进正文"—— 代价是答案物理上无法标注出处。
+    headers = re.findall(r"【片段 \d+/\d+｜doc_id: ([^｜]+)｜", multi.text)
+    assert headers == list(multi.structured["chunk_ids"]), (
+        f"片段头的 doc_id#序号 必须与 structured.chunk_ids 逐位一致："
+        f"{headers[:3]} vs {multi.structured['chunk_ids'][:3]}"
+    )
 
 
 @case("5 预算与幻觉 id：不超预算、不抛异常")

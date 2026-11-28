@@ -46,10 +46,16 @@ EXPECT_FIELDS = (
     # 该轮至少要发起几次工具调用（0 = 不断言）。多跳用例用它把"单跳也能蒙对"区分开。
     # 它是 EXPECT_FIELDS 里**唯一**的整数型字段，所以解析要单独走 _as_int。
     "expect_min_tool_calls",
+    # 该轮要求答案给数值/技能名标出处（W5）。只有**数值与名字类**用例才该声明它：
+    # 闲聊/拒答/超范围轮标出处没有意义，硬加只会把 citation_ok 变成"用例集组成"的函数。
+    "expect_citations",
 )
 
 INT_EXPECT_FIELDS = ("expect_min_tool_calls",)
-LIST_EXPECT_FIELDS = tuple(f for f in EXPECT_FIELDS if f not in INT_EXPECT_FIELDS)
+BOOL_EXPECT_FIELDS = ("expect_citations",)
+LIST_EXPECT_FIELDS = tuple(
+    f for f in EXPECT_FIELDS if f not in INT_EXPECT_FIELDS and f not in BOOL_EXPECT_FIELDS
+)
 
 
 @dataclass
@@ -67,6 +73,9 @@ class TurnExpect:
     expect_no_retrieval: bool = False
     # 至少要发起几次工具调用（0 = 不断言）。多跳用例靠它断言"过程"而不只是"结果"。
     expect_min_tool_calls: int = 0
+    # 该轮要求答案里的数值/技能名标出处（W5）。判据在 eval.verify.check_citations，
+    # 与 contain_pass 分列 —— "答对了吗"和"给出处了吗"是两个问题。
+    expect_citations: bool = False
 
 
 @dataclass
@@ -107,6 +116,19 @@ def _as_int(value, where: str) -> int:
     return value
 
 
+def _as_bool(value, where: str) -> bool:
+    """布尔型期望字段的解析。
+
+    与 `_as_int` 同一条纪律：**不接受**字符串 `"true"`。`"false"` 是真值的经典坑
+    （非空字符串恒为真），静默 `bool(value)` 会把"关闭"读成"开启"，而且不报错。
+    """
+    if value is None:
+        return False
+    if isinstance(value, bool):
+        return value
+    raise ValueError(f"{where} 必须是 true/false，实际是 {type(value).__name__}：{value!r}")
+
+
 def _build_turn(query, raw_turn: dict, where: str) -> TurnExpect:
     if not isinstance(raw_turn, dict):
         raise ValueError(f"{where} 必须是对象，实际是 {type(raw_turn).__name__}")
@@ -121,6 +143,9 @@ def _build_turn(query, raw_turn: dict, where: str) -> TurnExpect:
         **{f: _as_str_list(raw_turn.get(f), f"{where}.{f}") for f in LIST_EXPECT_FIELDS},
         expect_min_tool_calls=_as_int(
             raw_turn.get("expect_min_tool_calls"), f"{where}.expect_min_tool_calls"
+        ),
+        expect_citations=_as_bool(
+            raw_turn.get("expect_citations"), f"{where}.expect_citations"
         ),
         expect_no_retrieval=bool(raw_turn.get("expect_no_retrieval", False)),
     )
@@ -226,8 +251,16 @@ def cases_hash(cases: list[Case]) -> str:
 
 
 def norm(s: str) -> str:
-    """规范化。校验与运行时断言必须调用同一个函数，否则两边会分歧。"""
+    """规范化。校验与运行时断言必须调用同一个函数，否则两边会分歧。
+
+    **必须抹掉 markdown 强调记号**（`**粗体**`、`` `代码` ``）。这不是放宽断言，
+    而是同一事实的两种写法：W5 加了"术语要加粗标注出处"的规则之后，模型开始写
+    `**Ancient Slate Replica 除外**`，与断言里的 `Ancient Slate Replica 除外`
+    规范化后本该相等。不抹的话，一条正确答案会被判成失败 —— 这是纯噪声，
+    而且会随"模型多用多少加粗"波动，指标因此不可复现。
+    """
     s = unicodedata.normalize("NFKC", s or "")   # 全角→半角、（）→() 等
+    s = s.replace("*", "").replace("`", "")      # markdown 强调/代码记号
     return re.sub(r"\s+", "", s).casefold()      # 去掉全部空白、统一大小写
 
 

@@ -1101,13 +1101,17 @@ class ReplayReport:
         return not self.mismatches
 
 
-def check_replay(bundle: ReplayBundle) -> ReplayReport:
+def check_replay(bundle: ReplayBundle, *, ignore_chars: bool = False) -> ReplayReport:
     """逐位比对（含顺序）。顺序有意义：build_knowledge_block 按它渲染 【片段 i/n】。
 
     三类各比各的：
       检索类  比 chunk_ids（有序）+ chars_count
       boss 类 比 structured.boss_ids（有序）+ chars_count
       目录类  没有 id（structured 为空），只比 chars_count
+
+    `ignore_chars=True`：只比 id、不比字符数。用途是**改了输出格式**（例如片段头加
+    `#chunk_id`）时，仍然能证明"注入的证据集合一个没变"—— 那才是行为是否变化的判据，
+    字符数变化只是格式变化的必然结果。默认 False：常规回放仍然要求逐位一致。
     """
     report = ReplayReport()
     for call in bundle.calls:
@@ -1141,7 +1145,7 @@ def check_replay(bundle: ReplayBundle) -> ReplayReport:
                 call.case_id, call.turn_idx, call.tool, call.params,
                 "boss_ids", call.expect_boss_ids, got_boss,
             )
-        elif actual_chars != call.expect_chars:
+        elif not ignore_chars and actual_chars != call.expect_chars:
             mismatch = ReplayMismatch(
                 call.case_id, call.turn_idx, call.tool, call.params,
                 "chars_count", call.expect_chars, actual_chars,

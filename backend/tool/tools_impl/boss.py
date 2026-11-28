@@ -3,6 +3,7 @@ from backend.knowledge.boss_db import (
     read_catalog,
     retrieve_boss_info as query_boss_rows,
 )
+from backend.knowledge.numeric import numeric_tokens
 from backend.tool.dispatcher import ToolOutput, dispatcher
 
 # 本模块对外暴露的工具名。回放校验靠它把 "boss 数据类" 从目录类里分出来 ——
@@ -66,7 +67,14 @@ def retrieve_boss_info(boss_name: str) -> ToolOutput:
         text = "\n\n---\n\n".join(build_boss_info_chunk(row)[0] for row in rows)
         return ToolOutput(
             text=text,
-            structured={"boss_ids": [row.id for row in rows]},
+            # `numbers` 是"这次实际给了模型哪些数字"，供评测端核对答案里的数值出处。
+            # 为什么要进 structured 而不是让核验器回查数据库：`db/robot.db` 是会变的
+            # （且目前是未提交的工作区版本），回查当前库去核验旧录制，库一改结论就变。
+            # 录制里存下这份清单，核验就是自洽的、可复现的。
+            structured={
+                "boss_ids": [row.id for row in rows],
+                "numbers": numeric_tokens(text),
+            },
         )
 
     if candidate:

@@ -233,7 +233,7 @@ def search_knowledge(query: str) -> ToolOutput:
 
     if chunks:
         text, injected_chunks = build_knowledge_block(
-            chunks=chunks, with_doc_id=True, max_chars=settings.max_chars_per_tool_call
+            chunks=chunks, max_chars=settings.max_chars_per_tool_call
         )
         return ToolOutput(
             text=text,

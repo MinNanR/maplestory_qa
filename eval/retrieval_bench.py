@@ -162,6 +162,12 @@ def _arg_parser() -> argparse.ArgumentParser:
         help="parity 模式的右边（默认按 settings.heading_alpha 选 chunk_global_heading_a<α>）",
     )
     parser.add_argument(
+        "--ignore-chars", action="store_true",
+        help="replay 只比 id（chunk_ids/boss_ids）、不比字符数。"
+             "用于**有意改了输出格式**的改动（如片段头加 #chunk_id）："
+             "证据集合一个没变就说明行为没变，字符数变化只是格式的必然结果",
+    )
+    parser.add_argument(
         "--out-dir", default="./bench_out", metavar="DIR",
         help="产物根目录（默认 ./bench_out，已 gitignore）",
     )
@@ -524,7 +530,9 @@ def cmd_replay(args: argparse.Namespace, cases: Sequence[Case]) -> int:
         f" / 其他 {bundle.skipped_other}"
     )
 
-    report = check_replay(bundle)
+    report = check_replay(bundle, ignore_chars=bool(getattr(args, "ignore_chars", False)))
+    if getattr(args, "ignore_chars", False):
+        print("[replay] --ignore-chars：只比 id，不比字符数（有意改输出格式时用）")
     ok_ret = f"{report.matched_retrieval}/{report.checked_retrieval}"
     ok_cat = f"{report.matched_catalog}/{report.checked_catalog}"
     # 两个计数要各自给结论：否则目录类明明 30/30，也会跟着检索类的失败显示 ❌。
@@ -559,6 +567,16 @@ def cmd_replay(args: argparse.Namespace, cases: Sequence[Case]) -> int:
             print(f"  - {c.case_id}:t{c.turn_idx}  {c.tool}  doc_id={doc_id!r}{extra}")
 
     if report.mismatches:
+        newly_hit = [
+            m for m in report.mismatches
+            if m.field == "chunk_ids" and not m.expected and m.actual
+        ]
+        if len(newly_hit) == len(report.mismatches):
+            print(
+                f"\n[replay] 不一致 {len(newly_hit)} 处，**全部是「原本空 → 现在命中」**。\n"
+                "  这类差异通常不是回归：旧录制里的调用参数（如把片段头整串 `seren#2` 当 doc_id）\n"
+                "  现在被容错解析了。判据：既有「原本有片段」的调用必须 0 变化（见 docs/handoff-w6 §6.2）。"
+            )
         print(f"\n[replay] 不一致 {len(report.mismatches)} 处（只列前 10 条）：")
         for m in report.mismatches[:10]:
             print(f"  ✗ {m.case_id}:t{m.turn_idx}  {m.tool}  [{m.field}]")
@@ -860,15 +878,28 @@ def cmd_selfcheck(args: argparse.Namespace, cases: Sequence[Case]) -> int:
     if args.run:
         bundle = load_replay_calls(args.run, {c.id for c in cases})
         report = check_replay(bundle)
-        rows.append(
-            (
-                "replay",
-                "PASS" if report.ok else "FAIL",
-                f"检索 {report.matched_retrieval}/{report.checked_retrieval}，"
-                f"目录 {report.matched_catalog}/{report.checked_catalog}，"
-                f"跳过去重 {bundle.skipped_deduped}",
-            )
+        detail = (
+            f"检索 {report.matched_retrieval}/{report.checked_retrieval}，"
+            f"目录 {report.matched_catalog}/{report.checked_catalog}，"
+            f"跳过去重 {bundle.skipped_deduped}"
         )
+        # "原本空、现在有片段"不是回归：这是 `resolve_doc_id` 容错修复的**预期效果**
+        # （旧录制里模型把 `seren#2` 整串当 doc_id 传，现在能解析成 `seren`）。
+        # 把这种差异单独说清楚，否则自检只会留下一个红叉，下一个人得从头查一遍。
+        newly_hit = [
+            m for m in report.mismatches
+            if m.field == "chunk_ids" and not m.expected and m.actual
+        ]
+        others = [m for m in report.mismatches if m not in newly_hit]
+        if newly_hit and not others:
+            rows.append(
+                ("replay", "PASS*",
+                 f"{detail}；{len(newly_hit)} 处「原本空→现在命中」= resolve_doc_id 容错修复的预期效果"
+                 "（旧录制早于该修复；以新录制为准）")
+            )
+        else:
+            rows.append(("replay", "PASS" if report.ok else "FAIL",
+                         f"{detail}，不一致 {len(others)} 处"))
     else:
         rows.append(("replay", "SKIP", "未给 --run"))
 

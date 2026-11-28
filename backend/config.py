@@ -11,7 +11,12 @@ class Settings(BaseSettings):
     llm_model: str = "deepseek-flash"
     top_k: int = 10
     max_tool_rounds: int = 8
-    max_chars_per_tool_call: int = 6000  # 单个工具调用字符上限
+    # 单个工具调用字符上限。
+    # W5 试过 6000→6400 来抵消"片段头加 doc_id#序号"的长度增长：结果是 74/251 次调用
+    # **多**注入片段（原 6000 已是紧约束），行为漂移比"少注入末位一段"更大。
+    # 故保持 6000，只接受 11/251（4.4%）调用丢末位片段，并在迭代文档里逐条核对
+    # "丢掉的片段是否与该轮断言相关"（见 docs/iterations/010）。
+    max_chars_per_tool_call: int = 6000
     max_tool_chars: int = 60_000  # 单轮工具调用总字符上限
     max_tool_chars_projection: int = 100_000  # 投影后工具调用总字符上限
     max_prompt_chars: int = 102_400  # 投影后正文总预算（硬上限）

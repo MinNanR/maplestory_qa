@@ -57,6 +57,17 @@ class TurnVerdict:
     min_tool_calls: int = 0
     min_tool_calls_met: bool | None = None
 
+    # —— 引用核验（W5）——
+    # 与 contain_pass **分开**：两者回答的是不同问题（"答对了吗" vs "给出处了吗"）。
+    # 合并成一个布尔值就分不清"答错"和"没标出处"，而这两种失败的修法完全不同。
+    # `citation_ok=None` 表示该轮没有声明 `expect_citations`（不考引用），
+    # 与"考了但没通过"（False）必须区分 —— 否则分母会被不考引用的轮稀释。
+    citation_ok: bool | None = None
+    citation_kind: str = ""          # ok / no_citation / bad_target / content_mismatch / not_expected
+    citations: int = 0               # 该轮解析到的引用条数
+    citation_unverified: int = 0     # 其中纯散文引用（无原子可核对，只计数）
+    citation_issues: list[str] = field(default_factory=list)
+
     # token / 成本（None = 未知，不要与 0 混）
     llm_calls: int | None = None
     input_tokens: int | None = None
@@ -153,6 +164,13 @@ class Summary:
     estimated_turns: int = 0  # token 是估算值的轮数
     budget_wrapped_turns: int = 0  # 因预算触顶提前收口的轮数（含通过与否）
     min_tool_calls_met: float | None = None  # 多跳达成率（只在声明了该期望的轮上算）
+    # 引用核验（W5）：只在声明 expect_citations 的轮上算；`citation_turns=0` 时
+    # citation_ok 是 None（不是 0 分）—— "没考"与"全错"必须能从报告上区分开。
+    citation_ok: float | None = None
+    citation_turns: int = 0
+    citation_kinds: dict[str, int] = field(default_factory=dict)
+    citations_total: int = 0
+    citation_unverified: int = 0   # 纯散文引用条数（无法机械核验，只计数）
 
 
 # ---------------------------------------------------------------------------
@@ -199,7 +217,11 @@ def _tool_stats(spans: list[dict]) -> dict:
     }
 
 
-def judge(case_snapshot: dict, turn_record: TurnRecord) -> TurnVerdict:
+def judge(
+    case_snapshot: dict,
+    turn_record: TurnRecord,
+    prior_evidence: list | None = None,
+) -> TurnVerdict:
     turn_idx = turn_record.turn_idx
     turns = case_snapshot.get("turns") or []
     if turn_idx >= len(turns) or not isinstance(turns[turn_idx], dict):
@@ -265,6 +287,22 @@ def judge(case_snapshot: dict, turn_record: TurnRecord) -> TurnVerdict:
         None if min_tool_calls <= 0 else tools["calls"] >= min_tool_calls
     )
 
+    # 引用核验：只在用例声明了 expect_citations 的轮上判"考"，
+    # 未声明的轮只统计引用条数（密度），不参与通过率分母。
+    # `prior_evidence`：多轮用例里前面轮次注入的片段仍在对话历史中 ——
+    # 模型在第 2 轮引用第 1 轮的片段是对的，不能记成"没进上下文"。
+    from eval.verify import build_evidence, check_citations
+
+    evidence = build_evidence(turn_record)
+    if prior_evidence:
+        evidence = evidence.with_prior(prior_evidence)
+    cit = check_citations(
+        turn_record.answer or "",
+        bool(expect_info.get("expect_citations")),
+        evidence,
+    )
+    citation_ok = None if cit.kind == "not_expected" else (cit.kind == "ok")
+
     # prompt cache 命中量：逐 span 汇总。全都没有这个字段时记 None（未知），
     # 不要与"命中 0"混 —— "provider 没报" 和 "一次都没命中" 是两件事。
     cached_vals = [
@@ -293,6 +331,11 @@ def judge(case_snapshot: dict, turn_record: TurnRecord) -> TurnVerdict:
         finish_reason=turn_record.finish_reason,
         min_tool_calls=min_tool_calls,
         min_tool_calls_met=min_tool_calls_met,
+        citation_ok=citation_ok,
+        citation_kind=cit.kind,
+        citations=cit.total,
+        citation_unverified=cit.unverified,
+        citation_issues=list(cit.issues),
         llm_calls=turn_record.llm_calls,
         input_tokens=turn_record.input_tokens,
         cached_tokens=sum(cached_vals) if cached_vals else None,
@@ -324,14 +367,23 @@ def _attach_retention(
 
 
 def judge_case(case_record: CaseRecord) -> list[TurnVerdict]:
-    """逐轮判定。分母用【期望轮数】：被异常截断而没跑到的轮算失败，不能静默跳过。"""
+    """逐轮判定。分母用【期望轮数】：被异常截断而没跑到的轮算失败，不能静默跳过。
+
+    多轮用例按顺序累积"前面轮次的证据"：第 2 轮引用第 1 轮的片段是合法的，
+    因为那些片段还在对话历史里。不累积的话，跨轮引用会被判成"引了没进上下文的片段"。
+    """
     snapshot = case_record.case
     expect_turns = snapshot.get("turns") or []
 
+    from eval.verify import build_evidence
+
     verdicts: list[TurnVerdict] = []
+    prior: list = []
     for i in range(len(expect_turns)):
         if i < len(case_record.turns):
-            verdicts.append(judge(snapshot, case_record.turns[i]))
+            verdict = judge(snapshot, case_record.turns[i], prior_evidence=prior)
+            verdicts.append(verdict)
+            prior.append(build_evidence(case_record.turns[i]))
         else:
             verdicts.append(
                 TurnVerdict(
@@ -470,6 +522,15 @@ def aggregate(verdicts: list[TurnVerdict], category: str = "") -> Summary:
     paired_in = sum(p[0] for p in paired)
     cache_hit_rate = (sum(p[1] for p in paired) / paired_in) if paired_in else None
 
+    # 引用核验：分母只放**声明了 expect_citations 的轮**。
+    # 不声明 ≠ 不通过 —— 把不考引用的轮放进分母，等于用一个自己选的用例集
+    # 去稀释一个"契约执行率"，报告会好看而毫无信息。
+    cit_turns = [v for v in verdicts if v.citation_ok is not None]
+    cit_kinds: dict[str, int] = {}
+    for v in verdicts:
+        if v.citation_ok is not None:
+            cit_kinds[v.citation_kind] = cit_kinds.get(v.citation_kind, 0) + 1
+
     return Summary(
         category=category,
         count=len(verdicts),  # 失败轮也计入分母
@@ -498,6 +559,13 @@ def aggregate(verdicts: list[TurnVerdict], category: str = "") -> Summary:
         estimated_turns=sum(1 for v in verdicts if v.usage_estimated),
         budget_wrapped_turns=sum(1 for v in verdicts if v.budget_wrapped),
         min_tool_calls_met=mean_of(verdicts, "min_tool_calls_met"),
+        citation_ok=(
+            sum(1 for v in cit_turns if v.citation_ok) / len(cit_turns) if cit_turns else None
+        ),
+        citation_turns=len(cit_turns),
+        citation_kinds=cit_kinds,
+        citations_total=sum(v.citations for v in verdicts),
+        citation_unverified=sum(v.citation_unverified for v in verdicts),
     )
 
 
@@ -657,6 +725,10 @@ def render(
         ("ctx_recall  片段锚点命中率", summary.ctx_recall, "ctx_recall"),
         ("contain_ok  答案断言通过率", summary.contain_pass, "contain_pass"),
     ]
+    # 引用可核验率：只在用例真的声明了 expect_citations 时才出现在【总体】里。
+    # 用例集还没加这项断言时硬打一行 "--"，会被读成"全错"而不是"没考"。
+    if summary.citation_turns:
+        rows.append(("citation_ok 引用可核验率", summary.citation_ok, "citation_ok"))
     for label, value, attr in rows:
         base = getattr(baseline, attr) if baseline else None
         delta = ""
@@ -673,6 +745,33 @@ def render(
                 ]
             )
         )
+    # 引用分类：只在有 expect_citations 的轮上打。
+    # 三类失败必须分开看见 —— `no_citation`（没标）和 `bad_target`（标错/编 id）
+    # 的处置完全不同：前者是契约没执行，后者可能是"证据没到手"。
+    if summary.citation_turns:
+        kinds = "  ".join(
+            f"{k}={v}" for k, v in sorted(summary.citation_kinds.items()) if k != "ok"
+        )
+        out.append(
+            _row(
+                [
+                    ("  引用分类（该轮声明了断言）", 34, False),
+                    (f"n={summary.citation_turns}", 8, True),
+                    (f"  {kinds or '全部通过'}", 0, False),
+                ]
+            )
+        )
+        if summary.citation_unverified:
+            # 与 citation_ok 一起读：散文引用核验不了，只能计数。
+            out.append(
+                _row(
+                    [
+                        ("    其中纯散文引用（仅计数）", 34, False),
+                        (f"{summary.citation_unverified}", 8, True),
+                        (f"  条（总引用 {summary.citations_total}）", 0, False),
+                    ]
+                )
+            )
     out.append(
         _row(
             [
@@ -1032,10 +1131,48 @@ def _meta_line(meta: dict) -> str:
     )
 
 
+def show_citations(run: RunRecord, case_id: str = "") -> str:
+    """逐条打印引用判定依据（手看样例时用）。
+
+    只读录制：不重跑 LLM、不花钱。判据与 `judge` 完全同源（都调 `eval.verify`），
+    所以这里看到的"为什么不通过"，就是报告里那一格的成因。
+    """
+    from eval.verify import build_evidence, check_citations, parse_citations
+
+    out: list[str] = []
+    for case in run.cases:
+        snapshot = case.case
+        cid = snapshot.get("id", "")
+        if case_id and cid != case_id:
+            continue
+        turns_expect = snapshot.get("turns") or []
+        for turn in case.turns:
+            expect = turns_expect[turn.turn_idx] if turn.turn_idx < len(turns_expect) else {}
+            expect_cit = bool(expect.get("expect_citations"))
+            res = check_citations(turn.answer or "", expect_cit, build_evidence(turn))
+            out.append(f"--- {cid} turn{turn.turn_idx}  [{res.kind}]  "
+                       f"期望引用={expect_cit} 条数={res.total}"
+                       f"（chunk {res.chunk_cites} / boss {res.boss_cites}）")
+            for c in parse_citations(turn.answer or ""):
+                out.append(f"    cite {c.kind:<8} {c.target}")
+            for issue in res.issues:
+                out.append(f"    ✗ {issue}")
+    return "\n".join(out) or f"（录制里没有 {case_id or '任何'} 用例的引用）"
+
+
 def main(argv: list[str] | None = None) -> int:
     import sys
 
     args = (argv or sys.argv)[1:]
+
+    # 手看入口：python -m eval.metrics --show-citations <run> [case_id]
+    if args and args[0] == "--show-citations":
+        if len(args) < 2:
+            print("用法: python -m eval.metrics --show-citations <run 目录> [case_id]")
+            return 2
+        print(show_citations(load_run(args[1]), args[2] if len(args) > 2 else ""))
+        return 0
+
     if not args:
         print("用法: python -m eval.metrics <run.json 或 run 目录> [基线 run]")
         print("  传第二个参数时，【总体】会给出与基线的差值（|d|<0.03 视为噪声）。")

@@ -323,6 +323,18 @@ def retrieve_boss_info(name) -> tuple[list[BossRow] | None, list[str]]:
 
     candidate = get_close_matches(name, list(_BY_BASE), 3, 0.6)
     return None, candidate
+
+
+def rows_by_ids(ids) -> list[BossRow]:
+    """按 `boss_info.id` 取行；不认识的 id 静默跳过（核验器会拿录制里的任意 id 调用）。
+
+    用途：核验**旧录制**里的 BOSS 数值。那些录制的 `structured` 里只有
+    `boss_ids`、还没有 `numbers`（`numbers` 是 W5 之后才写的），所以核验器
+    需要一条"从 id 回到数值"的路。新录制不依赖它。
+    """
+    _ensure_loaded()
+    wanted = {int(i) for i in (ids or [])}
+    return [row for row in _ROWS if row.id in wanted]
     
 
 def build_boss_info_chunk(row: BossRow) -> tuple[str, list[BossRow]]:
