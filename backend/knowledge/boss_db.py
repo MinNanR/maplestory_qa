@@ -13,6 +13,7 @@
 - 第二行形如 `护盾(...)` 时，是逐阶段的护盾值。
 """
 
+import contextlib
 from dataclasses import dataclass
 from pathlib import Path
 import hashlib
@@ -55,7 +56,6 @@ _ROWS: list[BossRow] | None = None
 _BY_NAME: dict[str, BossRow] = {}  # "扎昆(普通)" -> row
 _BY_BASE: dict[str, list[BossRow]] = {}  # "扎昆"      -> [简单, 普通, 混沌]
 _ALIAS: dict[str, str] = {}  # "E扎"      -> "扎昆(简单)"
-_FP: tuple[float, int] | None = None  # (mtime, 行数)
 
 
 
@@ -79,7 +79,7 @@ numbers = {
 }
 
 
-NUMBER_RE = "(.*?)([K|k|M|m|B|b|T|t|Q|q])"
+NUMBER_RE = "(.*?)([KkMmBbTtQq])"
 
 
 def _parse_number(hp_number_str: str) -> float:
@@ -158,11 +158,14 @@ def _build_stages(info: dict[str, str]) -> list[Stage]:
 
     if shield_str:
         shield_m = re.match(r".*\((.*)\)", shield_str)
-        shield_str = shield_m.group(1)
-        if "/" in shield_str:
-            shield_arr = [_parse_number(a) for a in shield_str.split("/")]
+        if shield_m:
+            shield_str = shield_m.group(1)
+            if "/" in shield_str:
+                shield_arr = [_parse_number(a) for a in shield_str.split("/")]
+            else:
+                shield_arr = [_parse_number(shield_str)] * phase_count
         else:
-            shield_arr = [_parse_number(shield_str)] * phase_count
+            shield_arr = [None] * phase_count
     else:
         shield_arr = [None] * phase_count
 
@@ -262,14 +265,13 @@ def _get_boss_rows(conn: Connection) -> list[BossRow]:
 
 def _ensure_loaded():
     """首次调用时把 boss_info 全表读进内存并建索引；之后不再查库。"""
-    global _ROWS, _BY_NAME, _BY_BASE, _ALIAS, _FP
+    global _ROWS, _BY_NAME, _BY_BASE, _ALIAS
     if _ROWS:
         return
     
-    conn = sqlite3.connect(f"file:{_DB}?mode=ro", uri=True)
-    
-    boss_rows = _get_boss_rows(conn)
-    alias_index = _alias_index(conn)
+    with contextlib.closing(sqlite3.connect(f"file:{_DB}?mode=ro", uri=True)) as conn:
+        boss_rows = _get_boss_rows(conn)
+        alias_index = _alias_index(conn)
     
     _ROWS = boss_rows
     _BY_NAME = {row.name: row for row in boss_rows}

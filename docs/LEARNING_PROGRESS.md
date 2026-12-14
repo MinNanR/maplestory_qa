@@ -7,47 +7,33 @@
 ## 📍 当前状态快照
 
 - **当前所处阶段**：`Phase 0：强类型工具层重构与自建极简评测`
-- **当前微切片**：**`P0-S1：清理历史包袱与修复 4 处工程隐患`**（状态：`⏳ 待开工`）
-- **预计耗时**：45–60 分钟（1 个工作日晚间）
-- **最新已完成基线 Commit**：`9e163b8`（注：工作区另有少量未提交文件，见下方任务 1）
+- **当前微切片**：**`P0-S2：函数类型注解 + Pydantic 动态生成 ToolDispatcher JSON Schema`**（状态：`⏳ 待开工`）
+- **预计耗时**：60–90 分钟（1 个工作日晚间）
+- **最新已完成微切片**：`P0-S1`（已完成 Code Review、冒烟测试与面试追问，待提交 Commit）
 
 ---
 
-## 🛠️ 当前任务卡详情（P0-S1）
+## 🛠️ 下一晚任务卡详情（P0-S2）
 
-在下一晚用 Pydantic 重构强类型 `ToolDispatcher` 之前，先清理早期死代码并亲手修复 `backend/` 中面试官 Code Review 一眼会挑出的 4 处隐患：
+用 Python 类型注解（`inspect.signature` / `typing.get_type_hints`）+ Pydantic（`create_model` / `model_json_schema`）重构 `backend/tool/dispatcher.py` 的工具 Schema 生成逻辑，替代脆弱的正则解析 docstring：
 
-1. **清理工作区半成品与早期淘汰死代码**
-   - 检查 `backend/knowledge/retrieval.py` 第 491–524 行未提交的 diff：`seen: frozenset[str] | None = frozenset()` 既无调用方使用，且若传入 `seen=None` 会在 `if c.chunk_id in seen:` 直接抛 `TypeError`。删掉未启用的 `seen` 分支（删掉 `｜章节：` 的瘦身可保留）。
-   - 检查早期固定流水线遗留代码：`backend/analysis/query_analyzer.py`（其 import 的 `QueryAnalysis` 已不存在）、`backend/prompts/builder.py`、`backend/knowledge/external_knowledge.py` 及根目录旧版 `app/`，确认无活跃引用后清理干净（用户可自行删除，也可在开场时让 AI 协助删除纯废弃死文件）。
-2. **修复并发工具调用的异常吞吐与取消契约**
-   - 位置：`backend/agent/execution.py`（约第 125 行 `asyncio.gather(*tasks)`）对比 `backend/agent/loop.py`（约第 199–210 行）。
-   - 问题：`loop.py` 按“`executor_results` 中可能混入 `BaseException`”写了 `zip` 配对兜底，但 `execution.py` 漏传了 `return_exceptions=True`。
-   - 思考点：开启 `return_exceptions=True` 后，若遇到用户中断触发的 `asyncio.CancelledError`（Python 3.8+ 中它是 `BaseException` 子类而非 `Exception` 子类），它是该被吃进结果列表，还是应当重新抛出以触发 `orchestrator.py` 的 `aborted` 事件？
-3. **修复 Pydantic 模型误混用 `dataclasses.field`**
-   - 位置：`backend/models.py`（第 1–50 行 `FunctionParameter`）。
-   - 问题：`BaseModel` 子类字段误用了标准库 `dataclasses.field(default_factory=...)`，应统一改为 Pydantic `Field(default_factory=...)` 并移除多余导入。
-4. **修复 SQLite 连接泄漏与正则/空值边界**
-   - 位置：`backend/knowledge/boss_db.py`。
-   - 排查点：
-     - 第 269 行 `sqlite3.connect(...)` 打开后从未关闭（用 `contextlib.closing` 或 `try...finally` 管理）；
-     - 第 82 行 `NUMBER_RE = "(.*?)([K|k|M|m|B|b|T|t|Q|q])"` 字符组 `[...]` 内误写管道符 `|`（会匹配字面量 `|`）；
-     - 第 160 行 `shield_m = re.match(...)` 未判空直接 `.group(1)`；
-     - 第 58 / 265 行 `_FP` 声明了却未使用（补齐 mtime 热重载或删除死变量）。
-
-**本切片验收闭环**：
-- [ ] 用户完成代码修改
-- [ ] AI 完成 `git diff` Code Review + 跑通冒烟测试（`smoke_orchestrator.py` & `smoke_retrieval.py`）
-- [ ] 完成本切片 **2 道面试官深挖追问**（主题：`asyncio` 并发异常/取消机制 & Agent 工具异常回灌契约）
-- [ ] 提交 Commit 并推进至 `P0-S2`
+1. **核心改造目标**：
+   - 从函数签名与类型注解自动提取参数名、类型、默认值与必填项，支持 `Literal` 枚举、`list[...]`、可选参数 `T | None`；
+   - 结合 docstring 参数说明注入每个字段的 `description`，动态生成符合 OpenAI Function Calling 规范的 `parameters` JSON Schema；
+   - 保持对外部隐藏内部系统参数（如 `max_chars` 不暴露进 Schema，确保 `smoke_orchestrator.py` 用例 12 继续通过）。
+2. **本切片验收闭环**：
+   - [ ] 用户完成 `dispatcher.py` 重构并跑通 `smoke_orchestrator.py` / `smoke_retrieval.py`
+   - [ ] AI 完成 `git diff` Code Review
+   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：Pydantic 动态模型与 JSON Schema 约束、工具描述与 Schema 对 Function Calling 准确率的影响）
+   - [ ] 提交 Commit 并推进至 `P0-S3`
 
 ---
 
 ## 🗺️ 16 周微切片总进度表
 
 ### Phase 0：强类型工具层重构与自建极简评测（第 1–2 周）
-- [ ] **P0-S1**：清理历史死代码 + 修复 `execution.py` / `models.py` / `boss_db.py` 4 处隐患 *(当前)*
-- [ ] **P0-S2**：函数类型注解 + Pydantic 动态生成 `ToolDispatcher` JSON Schema
+- [x] **P0-S1**：清理历史死代码 + 修复 `execution.py` / `models.py` / `boss_db.py` 4 处隐患
+- [ ] **P0-S2**：函数类型注解 + Pydantic 动态生成 `ToolDispatcher` JSON Schema *(下一晚)*
 - [ ] **P0-S3**：Pydantic `ValidationError` 参数校验失败转 `ToolMessage` 模型自愈闭环
 - [ ] **P0-S4**：亲手编写 `<150` 行极简评测脚本 `my_eval.py`（15 道核心题跑分对比）
 
@@ -89,4 +75,5 @@
 
 *(每完成一个微切片在此追加 3–5 行记录，作为后期写简历和考前冲刺的一手素材)*
 
-- *(待 P0-S1 完成后写入第一条记录)*
+- **P0-S1（2026-12-14）**：清理了 `backend/` 下 4 个死文件及 `retrieval.py` 未启用 `seen` 分支；修复了 `models.py` 混用 `dataclasses.field`、`boss_db.py` SQLite 连接未关闭（改用 `contextlib.closing`）与正则 `[K|k...]` 误写 `|` / 未判空；为 `execution.py` 补全 `gather(..., return_exceptions=True)` 及 `CancelledError` 重抛。
+  - **面试复盘**：准确答出 `gather` 默认不取消兄弟协程导致孤儿任务、LLM API `tool_call_id` 配对 400 约束、工具失败回灌自愈及 `projection.py` 整组丢弃兜底；**需强化点**：回答 `CancelledError` 被吞的后果时，要补上“取消信号丢失导致 `run_loop` 继续发起下一轮 LLM 请求烧 Token 且无法触发 `aborted` 事件”，以及将并发孤儿任务准确表述为“协程/资源泄漏与部分成功结果丢失”（区分 `TaskGroup` 强取消与 `gather(return_exceptions=True)` 部分失败容忍）。

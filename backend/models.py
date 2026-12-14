@@ -1,5 +1,3 @@
-from dataclasses import dataclass, field
-
 from pydantic import BaseModel, Field
 from typing import Literal, Any, Union, Annotated, TypeAlias
 
@@ -45,8 +43,8 @@ ChatMessage: TypeAlias = Annotated[
 
 class FunctionParameter(BaseModel):
     type: str = "object"  
-    properties: dict[str, Any] = field(default_factory=dict)
-    required: list[str] = field(default_factory=list)
+    properties: dict[str, Any] = Field(default_factory=dict)
+    required: list[str] = Field(default_factory=list)
     
 class ToolFunctionDefinition(BaseModel):
     name: str

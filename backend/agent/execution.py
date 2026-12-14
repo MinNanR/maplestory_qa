@@ -108,7 +108,7 @@ class ToolExecutor:
 
     async def run_batch(
         self, calls: list[tuple[LLMSpan, ToolCallRequest]]
-    ) -> list[ToolCallResult]:
+    ) -> list[ToolCallResult | BaseException]:
         sem = asyncio.Semaphore(self.max_parallel)
 
         async def execute_with_semaphore(
@@ -122,5 +122,8 @@ class ToolExecutor:
             for span, request in calls
         ]
 
-        results = await asyncio.gather(*tasks)
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        for r in results:
+            if isinstance(r, asyncio.CancelledError):
+                raise r
         return results
