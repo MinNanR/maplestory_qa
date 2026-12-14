@@ -76,6 +76,7 @@ from eval.bench_core import (
     load_targets,
     make_retrievers,
     probe_coverage,
+    selfcheck_allow_more,
     probe_hop_reachability,
     suggest_doc_ids,
     target_from_snapshot,
@@ -166,6 +167,13 @@ def _arg_parser() -> argparse.ArgumentParser:
         help="replay 只比 id（chunk_ids/boss_ids）、不比字符数。"
              "用于**有意改了输出格式**的改动（如片段头加 #chunk_id）："
              "证据集合一个没变就说明行为没变，字符数变化只是格式的必然结果",
+    )
+    parser.add_argument(
+        "--allow-more", action="store_true",
+        help="replay 超集模式：旧录制的 chunk_ids 必须是有序前缀，允许尾部多出片段。"
+             "用于**预期会多装证据**的改动（C1 片段头缩短 / C3 尾段索引化）："
+             "既有片段一个不能丢、顺序不能变；字符数必然变，故隐含 --ignore-chars。"
+             "自证：--mode selfcheck 里的 allow_more 行",
     )
     parser.add_argument(
         "--out-dir", default="./bench_out", metavar="DIR",
@@ -530,16 +538,27 @@ def cmd_replay(args: argparse.Namespace, cases: Sequence[Case]) -> int:
         f" / 其他 {bundle.skipped_other}"
     )
 
-    report = check_replay(bundle, ignore_chars=bool(getattr(args, "ignore_chars", False)))
-    if getattr(args, "ignore_chars", False):
+    report = check_replay(
+        bundle,
+        ignore_chars=bool(getattr(args, "ignore_chars", False)),
+        allow_more=bool(getattr(args, "allow_more", False)),
+    )
+    allow_more = bool(getattr(args, "allow_more", False))
+    if allow_more:
+        print(
+            "[replay] --allow-more：判据是**有序前缀**（既有片段一个不丢、顺序不变），"
+            "允许尾部多出片段；字符数不比（隐含 --ignore-chars）"
+        )
+    elif getattr(args, "ignore_chars", False):
         print("[replay] --ignore-chars：只比 id，不比字符数（有意改输出格式时用）")
     ok_ret = f"{report.matched_retrieval}/{report.checked_retrieval}"
     ok_cat = f"{report.matched_catalog}/{report.checked_catalog}"
     # 两个计数要各自给结论：否则目录类明明 30/30，也会跟着检索类的失败显示 ❌。
     ret_ok = report.matched_retrieval == report.checked_retrieval
     cat_ok = report.matched_catalog == report.checked_catalog
+    ret_label = "既有片段全部保留（超集）" if allow_more else "检索类逐位一致"
     parts = [
-        f"检索类逐位一致 {ok_ret} {'✅' if ret_ok else '❌'}",
+        f"{ret_label} {ok_ret} {'✅' if ret_ok else '❌'}",
         f"目录类字符数一致 {ok_cat} {'✅' if cat_ok else '❌'}",
     ]
     if report.checked_boss:
@@ -877,9 +896,11 @@ def cmd_selfcheck(args: argparse.Namespace, cases: Sequence[Case]) -> int:
 
     if args.run:
         bundle = load_replay_calls(args.run, {c.id for c in cases})
-        report = check_replay(bundle)
+        allow_more = bool(getattr(args, "allow_more", False))
+        report = check_replay(bundle, allow_more=allow_more)
         detail = (
-            f"检索 {report.matched_retrieval}/{report.checked_retrieval}，"
+            f"检索 {report.matched_retrieval}/{report.checked_retrieval}"
+            f"{'（超集口径）' if allow_more else ''}，"
             f"目录 {report.matched_catalog}/{report.checked_catalog}，"
             f"跳过去重 {bundle.skipped_deduped}"
         )
@@ -899,7 +920,12 @@ def cmd_selfcheck(args: argparse.Namespace, cases: Sequence[Case]) -> int:
             )
         else:
             rows.append(("replay", "PASS" if report.ok else "FAIL",
-                         f"{detail}，不一致 {len(others)} 处"))
+                         f"{detail}，不一致 {len(others)} 处"
+                         + ("" if report.ok else "（若本轮做了 C1/C3 这类「只增不减」的改动，用 --allow-more 复核）")))
+
+        # B3 自证：超集模式只放宽"尾部多出片段"，不能放过"丢片段/改顺序"
+        am_ok, am_detail = selfcheck_allow_more(bundle)
+        rows.append(("allow_more", "PASS" if am_ok else "FAIL", am_detail))
     else:
         rows.append(("replay", "SKIP", "未给 --run"))
 

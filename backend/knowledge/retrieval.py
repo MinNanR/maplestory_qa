@@ -488,6 +488,7 @@ def build_knowledge_block(
     chunks: list[KnowledgeChunk],
     *,
     max_chars: int | None = None,
+    seen: frozenset[str] | None = frozenset()
 ) -> tuple[str, list[KnowledgeChunk]] | None:
     """把检索片段拼成注入用的知识块，返回 (文本, 实际注入的片段)；无片段返回 None。
 
@@ -513,10 +514,16 @@ def build_knowledge_block(
     sep = "\n\n----\n\n"
 
     def render(i: int, n: int, c: KnowledgeChunk) -> str:
-        section = c.heading_path or c.title
+        # section = c.heading_path or c.title
+        if c.chunk_id in seen:
+            line = (
+                f"【片段 {i}/{n}｜doc_id: {c.chunk_id}"
+                f"｜文档：{c.title}｜本轮已返回过，全文见上文】"
+            )
+            return line
         line = (
             f"【片段 {i}/{n}｜doc_id: {c.chunk_id}"
-            f"｜文档：{c.title}｜章节：{section}】"
+            f"｜文档：{c.title}】"
         )
         return f"{line}\n{c.text}"
 

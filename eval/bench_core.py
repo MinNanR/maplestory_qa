@@ -23,7 +23,7 @@ import difflib
 import json
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable, Iterable, Sequence
 
 from backend.config import settings
@@ -1101,7 +1101,9 @@ class ReplayReport:
         return not self.mismatches
 
 
-def check_replay(bundle: ReplayBundle, *, ignore_chars: bool = False) -> ReplayReport:
+def check_replay(
+    bundle: ReplayBundle, *, ignore_chars: bool = False, allow_more: bool = False
+) -> ReplayReport:
     """逐位比对（含顺序）。顺序有意义：build_knowledge_block 按它渲染 【片段 i/n】。
 
     三类各比各的：
@@ -1112,6 +1114,14 @@ def check_replay(bundle: ReplayBundle, *, ignore_chars: bool = False) -> ReplayR
     `ignore_chars=True`：只比 id、不比字符数。用途是**改了输出格式**（例如片段头加
     `#chunk_id`）时，仍然能证明"注入的证据集合一个没变"—— 那才是行为是否变化的判据，
     字符数变化只是格式变化的必然结果。默认 False：常规回放仍然要求逐位一致。
+
+    `allow_more=True`：**超集回放**。判据从"逐位相等"放宽成
+    "`expect_chunk_ids` 必须仍是 `got_ids` 的**有序前缀**"：
+      - 旧录制里的片段一个都不能丢（丢了就是召回回退）；
+      - 顺序不能变（变了说明排序逻辑被动了）；
+      - 允许在尾部多出片段 —— C1（片段头缩短）/ C3（尾段索引化）都会让同一预算多装片段，
+        这是**预期收益**，不是漂移。此时字符数一定变，所以本模式隐含 `ignore_chars`。
+    负向保护：既有的 id 少一个、或顺序变了，仍然报错（见 selfcheck_allow_more）。
     """
     report = ReplayReport()
     for call in bundle.calls:
@@ -1135,6 +1145,13 @@ def check_replay(bundle: ReplayBundle, *, ignore_chars: bool = False) -> ReplayR
                 call.case_id, call.turn_idx, call.tool, call.params,
                 "succeeded", True, result.error_msg,
             )
+        elif kind == "retrieval" and allow_more:
+            # 只允许"尾部追加"：既有片段必须按原顺序原样保留
+            if got_ids[: len(call.expect_chunk_ids)] != call.expect_chunk_ids:
+                mismatch = ReplayMismatch(
+                    call.case_id, call.turn_idx, call.tool, call.params,
+                    "chunk_ids(prefix)", call.expect_chunk_ids, got_ids,
+                )
         elif kind == "retrieval" and got_ids != call.expect_chunk_ids:
             mismatch = ReplayMismatch(
                 call.case_id, call.turn_idx, call.tool, call.params,
@@ -1145,7 +1162,7 @@ def check_replay(bundle: ReplayBundle, *, ignore_chars: bool = False) -> ReplayR
                 call.case_id, call.turn_idx, call.tool, call.params,
                 "boss_ids", call.expect_boss_ids, got_boss,
             )
-        elif not ignore_chars and actual_chars != call.expect_chars:
+        elif not ignore_chars and not allow_more and actual_chars != call.expect_chars:
             mismatch = ReplayMismatch(
                 call.case_id, call.turn_idx, call.tool, call.params,
                 "chars_count", call.expect_chars, actual_chars,
@@ -1163,6 +1180,43 @@ def check_replay(bundle: ReplayBundle, *, ignore_chars: bool = False) -> ReplayR
         else:
             report.matched_catalog += 1
     return report
+
+
+def selfcheck_allow_more(bundle: ReplayBundle) -> tuple[bool, str]:
+    """超集回放的自证（B3）：证明这个放宽**只放宽了该放宽的**。
+
+    三控：
+      基线   整份录制的既有片段必须全保留（前缀成立）；
+      正控   把某个调用的预期**少一个 id**（模拟"现在多注入一段"）：
+             allow_more 必须通过，而逐位模式必须报错 —— 否则这个开关等于没开；
+      负控   把预期**多一个不存在的 id**：allow_more 必须报错 —— 否则丢片段会被静默放过。
+    """
+    calls = [c for c in bundle.calls if c.kind == "retrieval" and c.expect_chunk_ids]
+    if not calls:
+        return True, "无检索调用，跳过（不影响结论）"
+
+    base = check_replay(bundle, allow_more=True)
+    ok_base = base.ok
+
+    single = calls[0]
+    shorter = replace(single, expect_chunk_ids=single.expect_chunk_ids[:-1])
+    ok_positive = (
+        check_replay(ReplayBundle(calls=[shorter]), allow_more=True).ok
+        and not check_replay(ReplayBundle(calls=[shorter])).ok
+    )
+
+    longer = replace(
+        single, expect_chunk_ids=single.expect_chunk_ids + ("__missing__#0",)
+    )
+    ok_negative = not check_replay(ReplayBundle(calls=[longer]), allow_more=True).ok
+
+    ok = ok_base and ok_positive and ok_negative
+    detail = (
+        f"基线 {base.matched}/{base.checked}（超集）；"
+        f"正控（少 1 个预期）{'通过' if ok_positive else '失败'}；"
+        f"负控（多 1 个不存在）{'报错' if ok_negative else '漏过'}"
+    )
+    return ok, detail
 
 
 def suggest_doc_ids(bad_doc_id: str, limit: int = 3) -> list[str]:
