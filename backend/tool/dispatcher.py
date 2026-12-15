@@ -1,7 +1,12 @@
-from backend.models import ToolCall, ToolFunctionDefinition, FunctionParameter
-from docstring_parser import Docstring, DocstringParam, parse
+from collections.abc import Callable
+import inspect
+
+from pydantic import BaseModel, Field, create_model
+
+from backend.models import ToolCall
+from docstring_parser import Docstring, parse
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, get_type_hints
 import json
 
 
@@ -49,15 +54,27 @@ class ToolCallResult:
     structured: dict[str, Any] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class _RegisteredTool:
+    name: str
+    func: Callable[..., Any]
+    description: str
+    args_model: type[BaseModel]
+    parameter_schema: dict[str, Any]
+
+
 def build_tool_call_request(tool_call: ToolCall) -> ToolCallRequest:
     return ToolCallRequest(
         tool_call_id=tool_call.id, name=tool_call.name, params=tool_call.arguments
     )
 
 
+INTERNAL_PARAMS = frozenset({"max_chars"})
+
+
 class ToolDispatcher:
     def __init__(self):
-        self._tools = {}
+        self._tools: dict[str, _RegisteredTool] = {}
 
     def register(self, func=None, *, name=None):
         if func is None:
@@ -73,8 +90,17 @@ class ToolDispatcher:
     def _add_tool(self, func, name: str | None) -> None:
         """注册的唯一入口：校验通过才登记（装饰器写法与直接调用都走这里）。"""
         func_name = name or func.__name__
-        _validate_tool_definition(func, func_name)
-        self._tools[func_name] = func
+        doc = _validate_tool_definition(func, func_name)
+        args_model = _build_args_model(func, doc)
+        parameter_schema = _clean_schema(args_model)
+        registered_tool = _RegisteredTool(
+            name=func_name,
+            func=func,
+            description=(doc.description or "").strip(),
+            args_model=args_model,
+            parameter_schema=parameter_schema,
+        )
+        self._tools[func_name] = registered_tool
 
     def dispatch(self, request: ToolCallRequest) -> ToolCallResult:
         tool_call_id = request.tool_call_id
@@ -86,15 +112,15 @@ class ToolDispatcher:
                 succeeded=False,
                 error_msg=f"未能找到tool:{func_name}",
             )
-        func = self._tools.get(func_name)
+        registered_tool = self._tools.get(func_name)
+        func = registered_tool.func
         try:
             parameters_json = json.loads(request.params)
         except Exception:
             parameters_json = {}
 
-        func_definition: ToolFunctionDefinition = _parse_function_doc(func=func)
-        properties = func_definition.parameters.properties
-        required_params = func_definition.parameters.required
+        properties = registered_tool.parameter_schema.get("properties", {})
+        required_params = registered_tool.parameter_schema.get("required", [])
 
         required_set = set(required_params)
         input_set = set(parameters_json.keys())
@@ -139,19 +165,20 @@ class ToolDispatcher:
         )
 
     def build_schema(self) -> list[dict]:
-        tools_definitions = [
+        return [
             {
                 "type": "function",
-                "function": _parse_function_doc(
-                    func, function_name=func_name
-                ).model_dump(),
+                "function": {
+                    "name": tool.name,
+                    "description": tool.description,
+                    "parameters": tool.parameter_schema,
+                },
             }
-            for func_name, func in self._tools.items()
+            for tool in self._tools.values()
         ]
-        return tools_definitions
 
 
-def _validate_tool_definition(func, func_name: str) -> None:
+def _validate_tool_definition(func, func_name: str) -> Docstring:
     """注册期校验：宁可在 import 时炸，也不要等到模型调用它时才失败。
 
     为什么"没有 description"必须拦在注册期：工具 description 是模型选择工具的
@@ -168,7 +195,7 @@ def _validate_tool_definition(func, func_name: str) -> None:
     """
     doc: Docstring = parse(func.__doc__ or "")
     if (doc.description or "").strip():
-        return
+        return doc
 
     raw = (func.__doc__ or "").strip()
     shown = repr(raw[:60]) if raw else "<没有 docstring>"
@@ -180,46 +207,64 @@ def _validate_tool_definition(func, func_name: str) -> None:
     )
 
 
-def _parse_function_doc(func, function_name: str | None = "") -> ToolFunctionDefinition:
-    doc: Docstring = parse(func.__doc__ or "")
-    doc_params_map = {p.arg_name: _parse_function_parameter(p) for p in doc.params}
+def _build_args_model(func, doc: Docstring) -> type[BaseModel]:
+    sig = inspect.signature(func)
+    type_hints = get_type_hints(func, include_extras=True)
 
-    function_parameter = FunctionParameter(
-        properties=doc_params_map,
-        required=[p.arg_name for p in doc.params if not p.is_optional],
-    )
+    doc_param_descs = {p.arg_name: p.description for p in doc.params}
 
-    return ToolFunctionDefinition(
-        name=(function_name or func.__name__),
-        description=doc.description,
-        parameters=function_parameter,
-    )
+    field_defs: dict[str, Any] = {}
+    for param_name, param in sig.parameters.items():
+        # 1) 跳过 *args / **kwargs 以及隐藏的内部参数（如 max_chars）
+        if param.kind in (
+            inspect.Parameter.VAR_POSITIONAL,
+            inspect.Parameter.VAR_KEYWORD,
+        ):
+            continue
+        if param_name in INTERNAL_PARAMS:
+            continue
+
+        # 2) 取类型注解（没写注解则兜底 Any）
+        annotation = type_hints.get(param_name, Any)
+        desc = doc_param_descs.get(param_name, None)
+
+        # 3) 判断是否必填：必须用 `is inspect.Parameter.empty`，绝不能用 `is None`！
+        #    因为 `x: int | None = None` 的默认值就是 None，它是可选参数，不是必填。
+        if param.default is inspect.Parameter.empty:
+            field_defs[param_name] = (annotation, Field(..., description=desc))
+        else:
+            field_defs[param_name] = (
+                annotation,
+                Field(default=param.default, description=desc),
+            )
+
+    args_model = create_model(f"{func.__name__}_Args", **field_defs)
+    return args_model
 
 
-def _parse_function_parameter(param: DocstringParam) -> dict:
-    import re
+def _clean_schema(args_model: type[BaseModel]) -> dict[str, Any]:
 
-    LIST_PATTERN = re.compile(r"list\[(.*)\]")
+    def _recursive_clean(mapping: dict[str, Any]) -> None:
+        for v in mapping.values():
+            if not isinstance(v, dict):
+                continue
+            if isinstance(v.get("title"), str):
+                del v["title"]
+            if isinstance(v.get("properties"), dict):
+                _recursive_clean(v["properties"])
+            if isinstance(v.get("$defs"), dict):
+                _recursive_clean(v["$defs"])
 
-    type_name = param.type_name
-    m = LIST_PATTERN.match(type_name)
-    if m:
-        type_name = m.group(1)
-        return {
-            "type": "array",
-            "description": param.description,
-            "items": {"type": type_name, "description": ""},
-        }
-    else:
-        return {
-            "type": type_name,
-            "description": param.description,
-        }
+    """把 pydantic 的 schema 里多余的字段去掉，留下模型定义的部分。"""
+    schema = args_model.model_json_schema()
+    properties = schema.get("properties", {})
+    if "title" in schema:
+        del schema["title"]
+    if "$defs" in schema:
+        _recursive_clean(schema["$defs"])
+    _recursive_clean(properties)
+    schema.setdefault("required", [])
+    return schema
 
 
 dispatcher = ToolDispatcher()
-
-
-if __name__ == "__main__":
-    schema = dispatcher.build_schema()
-    print(schema)

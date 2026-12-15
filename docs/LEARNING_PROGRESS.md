@@ -7,25 +7,26 @@
 ## 📍 当前状态快照
 
 - **当前所处阶段**：`Phase 0：强类型工具层重构与自建极简评测`
-- **当前微切片**：**`P0-S2：函数类型注解 + Pydantic 动态生成 ToolDispatcher JSON Schema`**（状态：`⏳ 待开工`）
+- **当前微切片**：**`P0-S3：Pydantic ValidationError 参数校验失败转 ToolMessage 模型自愈闭环`**（状态：`⏳ 待开工`）
 - **预计耗时**：60–90 分钟（1 个工作日晚间）
-- **最新已完成微切片**：`P0-S1`（已完成 Code Review、冒烟测试与面试追问，待提交 Commit）
+- **最新已完成微切片**：`P0-S2`（已完成 Code Review、冒烟测试与面试追问，待提交 Commit）
 
 ---
 
-## 🛠️ 下一晚任务卡详情（P0-S2）
+## 🛠️ 下一晚任务卡详情（P0-S3）
 
-用 Python 类型注解（`inspect.signature` / `typing.get_type_hints`）+ Pydantic（`create_model` / `model_json_schema`）重构 `backend/tool/dispatcher.py` 的工具 Schema 生成逻辑，替代脆弱的正则解析 docstring：
+基于 `P0-S2` 已缓存的 `registered_tool.args_model`，改造 `backend/tool/dispatcher.py` 的 `dispatch()` 参数校验逻辑，打通 **运行时强类型校验 + 结构化自愈闭环**：
 
 1. **核心改造目标**：
-   - 从函数签名与类型注解自动提取参数名、类型、默认值与必填项，支持 `Literal` 枚举、`list[...]`、可选参数 `T | None`；
-   - 结合 docstring 参数说明注入每个字段的 `description`，动态生成符合 OpenAI Function Calling 规范的 `parameters` JSON Schema；
-   - 保持对外部隐藏内部系统参数（如 `max_chars` 不暴露进 Schema，确保 `smoke_orchestrator.py` 用例 12 继续通过）。
+   - 在 `dispatch()` 中用 `registered_tool.args_model.model_validate(parameters_json)` 替代当前简陋的 `required_set <= input_set` 键名检查（并妥善处理 `json.loads` 失败或非 `dict` JSON，如模型传了 `[]` 或 `"abc"`）；
+   - 捕获 `pydantic.ValidationError`，将其 `e.errors()` 格式化为**面向模型的清晰修正引导**（指明哪个字段错、为什么错、期望类型/合法枚举值是什么），作为 `ToolCallResult(succeeded=False, error_msg=...)` 经 `ToolMessage` 回灌给模型；
+   - 确认传给 `func(**validated_data)` 的是经 Pydantic 校验（与安全类型转换）后的合法参数（且严禁把隐藏参数 `max_chars` 放进去）；
+   - 补写轻量单测（可用 FakeLLM 或直接测 `dispatcher.dispatch` + 一轮自愈模拟），验证模型第一轮传错类型/非法枚举 → 收到结构化报错 → 第二轮自动修正成功。
 2. **本切片验收闭环**：
-   - [ ] 用户完成 `dispatcher.py` 重构并跑通 `smoke_orchestrator.py` / `smoke_retrieval.py`
+   - [ ] 用户完成 `dispatch()` 强校验与 `ValidationError` 格式化改造，跑通 `smoke_orchestrator.py`、`smoke_retrieval.py` 及新增自愈单测
    - [ ] AI 完成 `git diff` Code Review
-   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：Pydantic 动态模型与 JSON Schema 约束、工具描述与 Schema 对 Function Calling 准确率的影响）
-   - [ ] 提交 Commit 并推进至 `P0-S3`
+   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：工具自愈循环的退避/防死循环边界、Pydantic 严格模式 `strict=True` vs 宽松类型转换的 Trade-off）
+   - [ ] 提交 Commit 并推进至 `P0-S4`
 
 ---
 
@@ -33,8 +34,8 @@
 
 ### Phase 0：强类型工具层重构与自建极简评测（第 1–2 周）
 - [x] **P0-S1**：清理历史死代码 + 修复 `execution.py` / `models.py` / `boss_db.py` 4 处隐患
-- [ ] **P0-S2**：函数类型注解 + Pydantic 动态生成 `ToolDispatcher` JSON Schema *(下一晚)*
-- [ ] **P0-S3**：Pydantic `ValidationError` 参数校验失败转 `ToolMessage` 模型自愈闭环
+- [x] **P0-S2**：函数类型注解 + Pydantic 动态生成 `ToolDispatcher` JSON Schema
+- [ ] **P0-S3**：Pydantic `ValidationError` 参数校验失败转 `ToolMessage` 模型自愈闭环 *(下一晚)*
 - [ ] **P0-S4**：亲手编写 `<150` 行极简评测脚本 `my_eval.py`（15 道核心题跑分对比）
 
 ### Phase 1：现代 Hybrid RAG 混合检索与重排（第 3–5 周）
@@ -77,3 +78,5 @@
 
 - **P0-S1（2026-12-14）**：清理了 `backend/` 下 4 个死文件及 `retrieval.py` 未启用 `seen` 分支；修复了 `models.py` 混用 `dataclasses.field`、`boss_db.py` SQLite 连接未关闭（改用 `contextlib.closing`）与正则 `[K|k...]` 误写 `|` / 未判空；为 `execution.py` 补全 `gather(..., return_exceptions=True)` 及 `CancelledError` 重抛。
   - **面试复盘**：准确答出 `gather` 默认不取消兄弟协程导致孤儿任务、LLM API `tool_call_id` 配对 400 约束、工具失败回灌自愈及 `projection.py` 整组丢弃兜底；**需强化点**：回答 `CancelledError` 被吞的后果时，要补上“取消信号丢失导致 `run_loop` 继续发起下一轮 LLM 请求烧 Token 且无法触发 `aborted` 事件”，以及将并发孤儿任务准确表述为“协程/资源泄漏与部分成功结果丢失”（区分 `TaskGroup` 强取消与 `gather(return_exceptions=True)` 部分失败容忍）。
+- **P0-S2（2026-12-15）**：用 `inspect.signature` + `typing.get_type_hints` + Pydantic `create_model` 重构 `ToolDispatcher`，引入冻结 dataclass `_RegisteredTool` 在注册期一次性构建并缓存 `args_model` 与 JSON Schema，替代脆弱正则解析 docstring，并通过 `INTERNAL_PARAMS` 显式隐藏 `max_chars`，冒烟测试 18/18 与 5/5 全绿。
+  - **面试复盘**：准确识别出无脑删 `"title"` 会误删名为 `title` 的业务参数、`Literal` 比 description 约束更强、过复杂参数会分散注意力；**需强化点**：① 区分“Pydantic 生成了合法 JSON Schema”与“不同 LLM API 对 `$ref`/`anyOf`/`additionalProperties` 的兼容性差异”（OpenAI Strict Mode 要求 `additionalProperties: false` 且全部字段进 `required`，部分模型不支持 `$ref` 需扁平化或内联展开）；② 用“**Prompt 软约束 vs Constrained Decoding（受限解码 logits mask）硬约束**”精准表达 `enum` 原理，并记住复杂 Schema 还会导致 FSM 状态机编译变慢及过度结构化约束拉低推理质量。
