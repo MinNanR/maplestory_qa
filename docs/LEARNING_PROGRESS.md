@@ -7,26 +7,26 @@
 ## 📍 当前状态快照
 
 - **当前所处阶段**：`Phase 0：强类型工具层重构与自建极简评测`
-- **当前微切片**：**`P0-S3：Pydantic ValidationError 参数校验失败转 ToolMessage 模型自愈闭环`**（状态：`⏳ 待开工`）
+- **当前微切片**：**`P0-S4：亲手编写 <150 行极简评测脚本 my_eval.py（15 道核心题跑分对比）`**（状态：`⏳ 待开工`）
 - **预计耗时**：60–90 分钟（1 个工作日晚间）
-- **最新已完成微切片**：`P0-S2`（已完成 Code Review、冒烟测试与面试追问，待提交 Commit）
+- **最新已完成微切片**：`P0-S3`（已完成 Code Review、冒烟测试、自愈单测与面试追问，待提交 Commit）
 
 ---
 
-## 🛠️ 下一晚任务卡详情（P0-S3）
+## 🛠️ 下一晚任务卡详情（P0-S4）
 
-基于 `P0-S2` 已缓存的 `registered_tool.args_model`，改造 `backend/tool/dispatcher.py` 的 `dispatch()` 参数校验逻辑，打通 **运行时强类型校验 + 结构化自愈闭环**：
+亲手编写 `<150` 行的极简评测脚本 `my_eval.py`，彻底掌握评测主动权（替代 AI 代写的重型 `eval/`），为后续 Phase 1（Hybrid RAG）与 Phase 2（上下文压缩）建立可复现的量化基线：
 
-1. **核心改造目标**：
-   - 在 `dispatch()` 中用 `registered_tool.args_model.model_validate(parameters_json)` 替代当前简陋的 `required_set <= input_set` 键名检查（并妥善处理 `json.loads` 失败或非 `dict` JSON，如模型传了 `[]` 或 `"abc"`）；
-   - 捕获 `pydantic.ValidationError`，将其 `e.errors()` 格式化为**面向模型的清晰修正引导**（指明哪个字段错、为什么错、期望类型/合法枚举值是什么），作为 `ToolCallResult(succeeded=False, error_msg=...)` 经 `ToolMessage` 回灌给模型；
-   - 确认传给 `func(**validated_data)` 的是经 Pydantic 校验（与安全类型转换）后的合法参数（且严禁把隐藏参数 `max_chars` 放进去）；
-   - 补写轻量单测（可用 FakeLLM 或直接测 `dispatcher.dispatch` + 一轮自愈模拟），验证模型第一轮传错类型/非法枚举 → 收到结构化报错 → 第二轮自动修正成功。
+1. **核心开发目标**：
+   - 精选 **15 道核心评测题**（涵盖：单点知识检索、BOSS 数据查询、多跳/对比题、以及少量边界/拒答题），每题标注期望命中的 `expected_doc_ids` 或关键断言；
+   - 使用 `asyncio.Semaphore` 并发驱动真实 `Orchestrator.run()` 跑题（控制并发度防 API 限流）；
+   - 从 `TurnTrace` 中采集核心指标：端到端延迟（`wall_ms` / `ttft_ms`）、`input_tokens` / `output_tokens` / `cached_tokens`、工具调用次数与失败率、以及 `chunk_ids` / 引用命中率；
+   - 终端与文件输出一张清晰的 **Markdown 汇总与对比表**（均值/P95 延迟、总 Token、命中率、逐题明细），方便后续每次架构升级前后直接对比。
 2. **本切片验收闭环**：
-   - [ ] 用户完成 `dispatch()` 强校验与 `ValidationError` 格式化改造，跑通 `smoke_orchestrator.py`、`smoke_retrieval.py` 及新增自愈单测
+   - [ ] 用户亲手完成 `my_eval.py`（控制在 `<150` 行内）并跑通 15 道核心题产出 Phase 0 基线报告
    - [ ] AI 完成 `git diff` Code Review
-   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：工具自愈循环的退避/防死循环边界、Pydantic 严格模式 `strict=True` vs 宽松类型转换的 Trade-off）
-   - [ ] 提交 Commit 并推进至 `P0-S4`
+   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：离线评测指标体系设计如 Recall vs Faithfulness、并发压测的速率限制与结果稳定性）
+   - [ ] 提交 Commit，**Phase 0 正式收官**，推进至 `Phase 1：Hybrid RAG`
 
 ---
 
@@ -35,8 +35,8 @@
 ### Phase 0：强类型工具层重构与自建极简评测（第 1–2 周）
 - [x] **P0-S1**：清理历史死代码 + 修复 `execution.py` / `models.py` / `boss_db.py` 4 处隐患
 - [x] **P0-S2**：函数类型注解 + Pydantic 动态生成 `ToolDispatcher` JSON Schema
-- [ ] **P0-S3**：Pydantic `ValidationError` 参数校验失败转 `ToolMessage` 模型自愈闭环 *(下一晚)*
-- [ ] **P0-S4**：亲手编写 `<150` 行极简评测脚本 `my_eval.py`（15 道核心题跑分对比）
+- [x] **P0-S3**：Pydantic `ValidationError` 参数校验失败转 `ToolMessage` 模型自愈闭环
+- [ ] **P0-S4**：亲手编写 `<150` 行极简评测脚本 `my_eval.py`（15 道核心题跑分对比） *(下一晚)*
 
 ### Phase 1：现代 Hybrid RAG 混合检索与重排（第 3–5 周）
 - [ ] **P1-S1**：接入轻量 Embedding（`fastembed` ONNX / API）与带指纹增量缓存的本地向量索引
@@ -80,3 +80,5 @@
   - **面试复盘**：准确答出 `gather` 默认不取消兄弟协程导致孤儿任务、LLM API `tool_call_id` 配对 400 约束、工具失败回灌自愈及 `projection.py` 整组丢弃兜底；**需强化点**：回答 `CancelledError` 被吞的后果时，要补上“取消信号丢失导致 `run_loop` 继续发起下一轮 LLM 请求烧 Token 且无法触发 `aborted` 事件”，以及将并发孤儿任务准确表述为“协程/资源泄漏与部分成功结果丢失”（区分 `TaskGroup` 强取消与 `gather(return_exceptions=True)` 部分失败容忍）。
 - **P0-S2（2026-12-15）**：用 `inspect.signature` + `typing.get_type_hints` + Pydantic `create_model` 重构 `ToolDispatcher`，引入冻结 dataclass `_RegisteredTool` 在注册期一次性构建并缓存 `args_model` 与 JSON Schema，替代脆弱正则解析 docstring，并通过 `INTERNAL_PARAMS` 显式隐藏 `max_chars`，冒烟测试 18/18 与 5/5 全绿。
   - **面试复盘**：准确识别出无脑删 `"title"` 会误删名为 `title` 的业务参数、`Literal` 比 description 约束更强、过复杂参数会分散注意力；**需强化点**：① 区分“Pydantic 生成了合法 JSON Schema”与“不同 LLM API 对 `$ref`/`anyOf`/`additionalProperties` 的兼容性差异”（OpenAI Strict Mode 要求 `additionalProperties: false` 且全部字段进 `required`，部分模型不支持 `$ref` 需扁平化或内联展开）；② 用“**Prompt 软约束 vs Constrained Decoding（受限解码 logits mask）硬约束**”精准表达 `enum` 原理，并记住复杂 Schema 还会导致 FSM 状态机编译变慢及过度结构化约束拉低推理质量。
+- **P0-S3（2026-12-17）**：用 `args_model.model_validate` 替换 `dispatcher.py` 旧键名检查，补齐非法 JSON / 非 `dict` / 空串边界，用 `getattr` 浅解包保留嵌套 dataclass/BaseModel 对象类型，编写 `_format_validation_error` 去噪格式化回灌；顺手修复 `execution.py` 仅对成功调用写入 `tool_seen` 去重；新增 `tests/test_dispatcher_validation.py`（含 `FakeLLM` + `run_loop` 自愈闭环），全套测试全绿。
+  - **面试复盘**：准确答出全局步数预算收口、按工具维护连续错参计数器的优化方向，以及宽松模式省 Token/步数的核心收益；**需强化点**：① 区分“在 `ToolMessage` 里提示别再调（软约束）”与“达阈值后从下一轮 `tools` Schema 动态剔除该工具（协议层硬熔断）”，并留意 `stall_rounds` 在 `seen_evidence` 为空时不触发的边界；② 精准掌握 **Pydantic v2** 行为差异（v2 默认不再把 `float`/`int` 隐式转 `str`，真正的高危宽松转换是 `bool`/`int` 互转如 `True -> 1`、`datetime` 把纯数字 `20261217` 当 Unix 秒数解析等），工程上采用“全局默认宽松 + 高危字段 `Annotated[T, Strict()]` 局部严格”的混合策略。

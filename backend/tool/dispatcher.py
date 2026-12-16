@@ -1,7 +1,7 @@
 from collections.abc import Callable
 import inspect
 
-from pydantic import BaseModel, Field, create_model
+from pydantic import BaseModel, Field, ValidationError, create_model
 
 from backend.models import ToolCall
 from docstring_parser import Docstring, parse
@@ -114,34 +114,46 @@ class ToolDispatcher:
             )
         registered_tool = self._tools.get(func_name)
         func = registered_tool.func
-        try:
-            parameters_json = json.loads(request.params)
-        except Exception:
+        if not (request.params or "").strip():
             parameters_json = {}
+        else:
+            try:
+                parameters_json = json.loads(request.params)
+            except json.JSONDecodeError:
+                return ToolCallResult(
+                    tool_call_id=tool_call_id,
+                    name=func_name,
+                    succeeded=False,
+                    error_msg=f"工具调用参数不是合法的 JSON 字符串",
+                )
+        
+        if not isinstance(parameters_json, dict):
+            return ToolCallResult(
+                tool_call_id=tool_call_id,
+                name=func_name,
+                succeeded=False, 
+                error_msg=f"工具调用参数不是合法的 JSON 对象",
+            )
 
-        properties = registered_tool.parameter_schema.get("properties", {})
-        required_params = registered_tool.parameter_schema.get("required", [])
-
-        required_set = set(required_params)
-        input_set = set(parameters_json.keys())
-        if not required_set <= input_set:
-            missing_set = required_set - input_set
+        try:
+            validated =  registered_tool.args_model.model_validate(parameters_json)
+        except ValidationError as e:
             return ToolCallResult(
                 tool_call_id=tool_call_id,
                 name=func_name,
                 succeeded=False,
-                error_msg=f"缺少必传参数:{','.join(missing_set)}",
+                error_msg=_format_validation_error(e),
             )
-
-        parameters_input = {
-            p: parameters_json[p] for p in properties.keys() if p in parameters_json
-        }
+        
+        validated_kwargs = {
+            k: getattr(validated, k) for k in registered_tool.args_model.model_fields
+        }   
         # 这里**不**做任何预算注入：单次输出预算由各工具自己的默认预算决定
         # （知识检索是 settings.knowledge_max_chars），调度层不参与。
         # 曾经有过"dispatcher 给工具塞 max_chars"的隐式约定，代价是每个工具都必须
         # 记得声明这个参数，忘一个就在运行期变成 TypeError（而报错看起来像参数写错）；
         # 模型硬塞的同名参数也会在这里被 properties 过滤丢掉 —— 它不在 schema 里。
-        raw = func(**parameters_input)
+        raw = func(**validated_kwargs)
         # 三种返回形状归一到一个契约上：
         #   ToolOutput → text + structured
         #   str        → text，structured 为空
@@ -265,6 +277,15 @@ def _clean_schema(args_model: type[BaseModel]) -> dict[str, Any]:
     _recursive_clean(properties)
     schema.setdefault("required", [])
     return schema
+
+
+def _format_validation_error(e: ValidationError) -> str:
+    """把 pydantic 的 ValidationError 转成一行字符串，方便回灌给模型。"""
+    err_msg = "; ".join(
+        f"{'.'.join(str(loc) or "params" for loc in err['loc'])}: {err['msg']}"
+        for err in e.errors()
+    )
+    return err_msg + "\n请修正上述参数后重新调用工具"
 
 
 dispatcher = ToolDispatcher()

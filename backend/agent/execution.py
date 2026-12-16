@@ -74,7 +74,7 @@ class ToolExecutor:
                 else:
                     result = execute_result
             
-                if call_key:
+                if call_key and result.succeeded:
                     self.tool_seen.add(call_key)
             except Exception as e:
                 result = ToolCallResult(
