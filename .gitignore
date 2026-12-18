@@ -12,3 +12,4 @@
 /scripts
 # 检索基准的临时产物（用 --out-dir eval/bench 冻结基线进 git）
 /bench_out/
+/.eval_traces/

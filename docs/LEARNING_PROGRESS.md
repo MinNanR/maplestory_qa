@@ -6,27 +6,27 @@
 
 ## 📍 当前状态快照
 
-- **当前所处阶段**：`Phase 0：强类型工具层重构与自建极简评测`
-- **当前微切片**：**`P0-S4：亲手编写 <150 行极简评测脚本 my_eval.py（15 道核心题跑分对比）`**（状态：`⏳ 待开工`）
-- **预计耗时**：60–90 分钟（1 个工作日晚间）
-- **最新已完成微切片**：`P0-S3`（已完成 Code Review、冒烟测试、自愈单测与面试追问，待提交 Commit）
+- **当前所处阶段**：`Phase 1：现代 Hybrid RAG 混合检索与重排`
+- **当前微切片**：**`P1-S1：接入轻量 Embedding（fastembed ONNX / API）与带指纹增量缓存的本地向量索引`**（状态：`⏳ 待开工`）
+- **预计耗时**：90–120 分钟（1–2 个工作日晚间）
+- **最新已完成微切片**：`P0-S4`（**Phase 0 正式收官**！已完成 `<150` 行核心逻辑的 `my_eval/eval.py`、15 题基线报告 `my_eval/result_2026-12-18_002854.md` 与面试追问，待提交 Commit）
 
 ---
 
-## 🛠️ 下一晚任务卡详情（P0-S4）
+## 🛠️ 下一晚任务卡详情（P1-S1）
 
-亲手编写 `<150` 行的极简评测脚本 `my_eval.py`，彻底掌握评测主动权（替代 AI 代写的重型 `eval/`），为后续 Phase 1（Hybrid RAG）与 Phase 2（上下文压缩）建立可复现的量化基线：
+迈入 **Phase 1：Hybrid RAG** 第一步——在不破坏现有 `Bm25Index` 的前提下，为知识库片段（`KnowledgeChunk`）接入轻量向量检索底座与增量缓存：
 
 1. **核心开发目标**：
-   - 精选 **15 道核心评测题**（涵盖：单点知识检索、BOSS 数据查询、多跳/对比题、以及少量边界/拒答题），每题标注期望命中的 `expected_doc_ids` 或关键断言；
-   - 使用 `asyncio.Semaphore` 并发驱动真实 `Orchestrator.run()` 跑题（控制并发度防 API 限流）；
-   - 从 `TurnTrace` 中采集核心指标：端到端延迟（`wall_ms` / `ttft_ms`）、`input_tokens` / `output_tokens` / `cached_tokens`、工具调用次数与失败率、以及 `chunk_ids` / 引用命中率；
-   - 终端与文件输出一张清晰的 **Markdown 汇总与对比表**（均值/P95 延迟、总 Token、命中率、逐题明细），方便后续每次架构升级前后直接对比。
+   - 封装统一的 `EmbeddingProvider` 接口，支持**本地 CPU ONNX（`fastembed`，推荐 `BAAI/bge-small-zh-v1.5`）**与**云端 OpenAI 兼容 Embedding API** 双后端切换（通过配置项控制，零独显/驱动折腾）；
+   - 实现 `VectorIndex`（基于 `numpy` 归一化矩阵点积算余弦相似度即可，千级 chunk 毫秒级检索，无需引入重型向量库）；
+   - 为向量索引建立**基于文档/chunk 内容指纹（hash）的本地持久化缓存**（如 `.cache/vector_index/`），仅当语料变更时才重新计算 Embedding，避免每次启动/评测重复编码；
+   - 编写单测/冒烟脚本验证：冷启动构建缓存 → 热启动毫秒加载 → 语义查询召回（如口语/近义词查询能命中正确 chunk）。
 2. **本切片验收闭环**：
-   - [ ] 用户亲手完成 `my_eval.py`（控制在 `<150` 行内）并跑通 15 道核心题产出 Phase 0 基线报告
-   - [ ] AI 完成 `git diff` Code Review
-   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：离线评测指标体系设计如 Recall vs Faithfulness、并发压测的速率限制与结果稳定性）
-   - [ ] 提交 Commit，**Phase 0 正式收官**，推进至 `Phase 1：Hybrid RAG`
+   - [ ] 用户亲手完成 `EmbeddingProvider` + 带指纹缓存的 `VectorIndex` 并跑通冒烟验证
+   - [ ] AI 完成 `git diff` Code Review（重点看批量编码分片、归一化、缓存失效一致性、维度校验）
+   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：Embedding 维度/余弦相似度与归一化、向量索引增量更新与模型切换时的缓存失效策略）
+   - [ ] 提交 Commit，推进至 `P1-S2`（手写 RRF 倒数秩融合）
 
 ---
 
@@ -36,10 +36,10 @@
 - [x] **P0-S1**：清理历史死代码 + 修复 `execution.py` / `models.py` / `boss_db.py` 4 处隐患
 - [x] **P0-S2**：函数类型注解 + Pydantic 动态生成 `ToolDispatcher` JSON Schema
 - [x] **P0-S3**：Pydantic `ValidationError` 参数校验失败转 `ToolMessage` 模型自愈闭环
-- [ ] **P0-S4**：亲手编写 `<150` 行极简评测脚本 `my_eval.py`（15 道核心题跑分对比） *(下一晚)*
+- [x] **P0-S4**：亲手编写 `<150` 行极简评测脚本 `my_eval.py`（15 道核心题跑分对比）
 
 ### Phase 1：现代 Hybrid RAG 混合检索与重排（第 3–5 周）
-- [ ] **P1-S1**：接入轻量 Embedding（`fastembed` ONNX / API）与带指纹增量缓存的本地向量索引
+- [ ] **P1-S1**：接入轻量 Embedding（`fastembed` ONNX / API）与带指纹增量缓存的本地向量索引 *(下一晚)*
 - [ ] **P1-S2**：手写 RRF（倒数秩融合）合并 `Bm25Index` 与向量检索
 - [ ] **P1-S3**：接入 Cross-Encoder Reranker 精排层 + `TurnTrace` 检索子 Span 计时
 - [ ] **P1-S4**：构造 10 道口语/黑话题，跑出 `BM25` vs `Vector` vs `Hybrid+Rerank` 量化对比表
@@ -82,3 +82,5 @@
   - **面试复盘**：准确识别出无脑删 `"title"` 会误删名为 `title` 的业务参数、`Literal` 比 description 约束更强、过复杂参数会分散注意力；**需强化点**：① 区分“Pydantic 生成了合法 JSON Schema”与“不同 LLM API 对 `$ref`/`anyOf`/`additionalProperties` 的兼容性差异”（OpenAI Strict Mode 要求 `additionalProperties: false` 且全部字段进 `required`，部分模型不支持 `$ref` 需扁平化或内联展开）；② 用“**Prompt 软约束 vs Constrained Decoding（受限解码 logits mask）硬约束**”精准表达 `enum` 原理，并记住复杂 Schema 还会导致 FSM 状态机编译变慢及过度结构化约束拉低推理质量。
 - **P0-S3（2026-12-17）**：用 `args_model.model_validate` 替换 `dispatcher.py` 旧键名检查，补齐非法 JSON / 非 `dict` / 空串边界，用 `getattr` 浅解包保留嵌套 dataclass/BaseModel 对象类型，编写 `_format_validation_error` 去噪格式化回灌；顺手修复 `execution.py` 仅对成功调用写入 `tool_seen` 去重；新增 `tests/test_dispatcher_validation.py`（含 `FakeLLM` + `run_loop` 自愈闭环），全套测试全绿。
   - **面试复盘**：准确答出全局步数预算收口、按工具维护连续错参计数器的优化方向，以及宽松模式省 Token/步数的核心收益；**需强化点**：① 区分“在 `ToolMessage` 里提示别再调（软约束）”与“达阈值后从下一轮 `tools` Schema 动态剔除该工具（协议层硬熔断）”，并留意 `stall_rounds` 在 `seen_evidence` 为空时不触发的边界；② 精准掌握 **Pydantic v2** 行为差异（v2 默认不再把 `float`/`int` 隐式转 `str`，真正的高危宽松转换是 `bool`/`int` 互转如 `True -> 1`、`datetime` 把纯数字 `20261217` 当 Unix 秒数解析等），工程上采用“全局默认宽松 + 高危字段 `Annotated[T, Strict()]` 局部严格”的混合策略。
+- **P0-S4（2026-12-18）**：亲手编写 `my_eval/eval.py`（覆盖单点/BOSS/多跳/别名/拒答共 15 题），通过 `asyncio.Semaphore(3)` 并发消费 `Orchestrator.run()` 事件流并产出 Phase 0 基线报告 `my_eval/result_2026-12-18_002854.md`（15/15 通过，均耗时 `6547ms`，P95 `10658ms`，暴露出多跳题 48k Input Tokens 膨胀、别名题靠 3 步绕路、幻觉探针 6 轮过度探索等真实信号）。编码中踩并修复了 `async for` + `event.payload` 解包、`work()` 漏 `await`、`dataclass` 可变默认值 `field(default_factory=dict)`、P95 排序、秒/毫秒换算、`UsagePayload.spans` 提取 `cached_tokens`/`ttft_ms` 等典型工程坑。
+  - **面试复盘**：准确区分 Recall（召回）与 Faithfulness（忠实度），提出出处引用核验思路，并能通过多次评测置信区间与“厂商并发上限 ÷ 单用例并发”控制压测；**需强化点**：① 关键词断言的“假绿”还包括**否定颠倒、参数记忆偷跑/夹带编造、文档级命中≠片段级命中、以及假引用**，工业界用“检索指标 + 规则防线 + **LLM-as-a-Judge / NLI 原子陈述忠实度核验** + 人工校准”分层补齐；② A/B 对比的**非确定性控制**（`temperature=0`、固定模型快照、Pass@k / Pass^k）与**指标去噪**（按 Span 拆解剥离网络波动，优先盯**结构性指标如步数/Tool Calls/Input Tokens/本地检索耗时**；用 P50 中位数防毛刺；同一时段交错跑 A/B 并警惕 `cached_tokens` 预热偏差）。
