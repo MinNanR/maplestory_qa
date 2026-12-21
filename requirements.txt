@@ -4,3 +4,4 @@ openai==1.99.9
 PyYAML==6.0.2
 pydantic-settings==2.15.0
 docstring-parser==0.18.0
+fatembed==0.10.0

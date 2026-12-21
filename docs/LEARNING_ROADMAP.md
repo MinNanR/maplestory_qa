@@ -62,14 +62,14 @@ flowchart TD
   - **P0-S4**：亲手编写 `<150` 行极简评测器 `my_eval.py`（精选 15 道核心题，并发跑题 → 统计延迟/Token/引用命中 → 输出 Markdown 对比表），彻底掌握评测主动权。
 * **🎯 面试考点**：“如何保证大模型 Function Calling 传参合法性？传错类型或非法枚举时如何实现自愈？”
 
-### Phase 1：现代 Hybrid RAG 混合检索与重排（第 3–5 周｜约 10–12 晚）
-* **学习新知识**：**Dense Embedding 向量检索**、Chunk 粒度语义稀释、**Hybrid Search + RRF（倒数秩融合 $\sum \frac{1}{k + \text{rank}}$）**、**Bi-Encoder 粗召回 vs Cross-Encoder Reranker 精排**、Query 改写。
+### Phase 1：现代 Hybrid RAG 混合检索、跨语言与黑话治理（第 3–5 周｜约 10–12 晚）
+* **学习新知识**：**多语言 Dense Embedding 跨语言检索**、Chunk 粒度语义稀释、**Hybrid Search + RRF（倒数秩融合 $\sum \frac{1}{k + \text{rank}}$）**、**领域黑话词典 Query Expansion & 双语改写**、**Bi-Encoder 粗召回 vs 多语言 Cross-Encoder Reranker 精排**、索引与展示分离（Index-Display Separation）。
 * **微切片清单（每项 1–2 晚）**：
-  - **P1-S1**：接入 `fastembed`（本地 ONNX CPU）或云端 Embedding API，为 `KnowledgeChunk` 建立带文件指纹增量缓存的本地向量索引。
-  - **P1-S2**：手写 RRF 融合器，将原有 `Bm25Index`（词法精确匹配）与向量检索（语义模糊匹配）结合为混合检索。
-  - **P1-S3**：接入 Reranker 精排层（Top-25 粗召回 → Top-6 精排），并在 `TurnTrace` 中记录双路召回与重排子 Span 耗时。
-  - **P1-S4**：构造 10 道“纯 BM25 必挂的玩家口语/黑话题”，用 `my_eval.py` 跑出 `纯 BM25` vs `纯 Vector` vs `Hybrid + Rerank` 量化对比表（沉淀简历核心指标数据）。
-* **🎯 面试考点**：“为什么有了向量检索还要保留 BM25？两路分数分布不同为什么不能直接加权相加而要用 RRF？Reranker 为什么不直接全库跑？”
+  - **P1-S1**：接入**多语言 Embedding**（本地 ONNX CPU 如 `intfloat/multilingual-e5-small` 或云端多语言 API 双支持），为 `KnowledgeChunk` 建立带内容指纹与模型标识的本地增量向量索引，打通中英混排/英文技能文档的跨语言召回。
+  - **P1-S2**：手写 RRF 融合器合并 `Bm25Index` 与多语言向量检索，并接入轻量**冒险岛领域黑话/别名词典（Glossary）**实现确定性 Query Expansion（解决如“嘴炮 → 激光吐息”等强领域黑话失配），辅以工具双语关键词引导。
+  - **P1-S3**：接入**多语言 Reranker** 精排层（Top-25 粗召回 → Top-6 精排），并在 `TurnTrace` 中记录双路召回与重排子 Span 耗时。
+  - **P1-S4**：构造 10 道覆盖**玩家黑话（如卡洛斯“嘴炮”）与中英跨语言技能查询**的评测题，用 `my_eval.py` 跑出 `纯 BM25` vs `多语言 Vector` vs `Hybrid + 黑话扩展 + Rerank` 量化消融对比表（沉淀简历核心指标数据）。
+* **🎯 面试考点**：“中英文混排文档 + 垂直领域黑话导致检索失配如何系统治理？为什么有了向量检索还要保留 BM25？两路分数分布不同为什么要用 RRF？Reranker 为什么不直接全库跑？”
 
 ### Phase 2：上下文工程与 Prompt Caching 优化（第 6–7 周｜约 6–8 晚）
 * **学习新知识**：**KV Cache / Prompt Caching 前缀匹配原理**、Lost in the Middle（中间迷失效应）、**Observation Masking（旧轮工具大输出按价值折叠）**、工作记忆便签（Scratchpad）。

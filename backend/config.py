@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -45,6 +47,14 @@ class Settings(BaseSettings):
     llm_price_input_per_mtok: float | None = None
     llm_price_output_per_mtok: float | None = None
     llm_price_cached_per_mtok: float | None = None
+    
+    # 向量编码相关
+    embedding_provider: Literal["fastembed", "openai"] = "fastembed"
+    embedding_model: str = "jinaai/jina-embeddings-v2-base-zh"
+    embedding_api_base_url: str | None = None 
+    embedding_api_key: str | None = None
+    embedding_batch_size: int = 64
+    vector_cache_dir: str = ".cache/vector_index"
 
 
 settings = Settings()
