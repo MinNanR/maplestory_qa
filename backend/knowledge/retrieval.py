@@ -32,6 +32,7 @@ import math
 from pathlib import Path
 import re
 from difflib import get_close_matches
+from typing import Literal
 
 from backend.config import settings
 from backend.knowledge.chunker import KnowledgeChunk, split_document
@@ -41,6 +42,14 @@ from backend.knowledge.knowledge import (
     get_knowledge,
     parse_meta_file,
 )
+from backend.knowledge.vector_index import VectorIndex
+from backend.knowledge.embedding import create_embedding_provider
+from backend.knowledge.glossary import expand_query
+from backend.knowledge.hybrid import rrf_fuse
+
+import logging
+
+logger = logging.getLogger(__name__)
 
 # 词元化：ASCII 字母数字整段为词元；CJK 单字为词元（配合 meta 关键词/同义词使用）
 _WORD_RE = re.compile(r"[a-zA-Z0-9]+")
@@ -142,6 +151,9 @@ _CHUNK_HEADING_TOKENS: dict[str, set[str]] = (
     {}
 )  # chunk_id -> 该片段标题路径的词元集合（用于标题命中加成）
 
+_VECTOR_INDEX: VectorIndex | None = None
+_VECTOR_INDEX_FAILED: bool = False
+
 
 def _fingerprint() -> tuple[int, int]:
     """知识库文件指纹：(文件数, 最新 mtime_ns)。"""
@@ -160,7 +172,7 @@ def _fingerprint() -> tuple[int, int]:
 
 
 def _ensure_indexes() -> None:
-    global _DOC_INDEX, _CHUNK_INDEX, _CHUNKS, _CHUNK_OF_DOC, _DOC_CHARS, _FINGERPRINT, _CHUNK_HEADING_TOKENS
+    global _DOC_INDEX, _CHUNK_INDEX, _CHUNKS, _CHUNK_OF_DOC, _DOC_CHARS, _FINGERPRINT, _CHUNK_HEADING_TOKENS, _VECTOR_INDEX, _VECTOR_INDEX_FAILED
     fp = _fingerprint()
     if fp == _FINGERPRINT and _DOC_INDEX is not None:
         return
@@ -214,6 +226,31 @@ def _ensure_indexes() -> None:
     _DOC_CHARS = doc_chars
     _FINGERPRINT = fp
     _CHUNK_HEADING_TOKENS = chunk_heading_tokens
+    _VECTOR_INDEX = None
+    _VECTOR_INDEX_FAILED = False
+
+
+def _ensure_vector_indexes() -> VectorIndex | None:
+    global _VECTOR_INDEX, _VECTOR_INDEX_FAILED
+    if _VECTOR_INDEX_FAILED:
+        return None
+    if _VECTOR_INDEX is not None:
+        return _VECTOR_INDEX
+
+    try:
+        embedding_provider = create_embedding_provider()
+        vector_index = VectorIndex(
+            provider=embedding_provider, cache_dir=settings.vector_cache_dir
+        )
+        vector_index.build_or_load(list(_CHUNKS.values()))
+    except Exception as e:
+        _VECTOR_INDEX = None
+        _VECTOR_INDEX_FAILED = True
+        logger.warning("VectorIndex init failed, fallback to BM25: %s", e)
+        return None
+
+    _VECTOR_INDEX = vector_index
+    return vector_index
 
 
 def _rank_chunks(q_tokens: list[str]) -> list[tuple[str, float]]:
@@ -233,6 +270,63 @@ def _rank_chunks(q_tokens: list[str]) -> list[tuple[str, float]]:
         weight = len(q_set & heading) / token_len if heading else 0.0
         scores[cid] = score * (1.0 + heading_alpha * weight)
     return sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
+
+
+def _rank_chunks_hybrid(
+    queries, *, doc_ids=None, mode=None, candidate_k: int | None = None
+) -> list[tuple[str, float]]:
+    queries = [q.strip() for q in (queries or []) if q and q.strip()]
+    if not queries:
+        return []
+
+    effective_k = settings.hybrid_candidate_k if candidate_k is None else candidate_k
+    if effective_k <= 0:
+        return []
+    mode = mode if mode else settings.retrieval_mode
+    if mode not in ["bm25", "vector", "hybrid"]:
+        raise ValueError("invalid query mode")
+
+    def query_str(original_query: str):
+        if settings.glossary_enabled:
+            expanded_query, _ = expand_query(original_query)
+            return expanded_query
+        return original_query
+
+    _ensure_indexes()
+
+    bm25_ranked: list[tuple[str, float]] = []
+    vector_ranked: list[tuple[str, float]] = []
+    if mode in ["bm25", "hybrid"]:
+        q_tokens = []
+        for query in queries:
+            q_tokens.extend(tokenize(query_str(query)))
+        bm25_ranked = _rank_chunks(q_tokens=q_tokens)
+        if doc_ids is not None:
+            doc_id_set = set(doc_ids)
+            bm25_ranked = [
+                (cid, score)
+                for cid, score in bm25_ranked
+                if _CHUNKS[cid].doc_id in doc_id_set
+            ]
+        bm25_ranked = bm25_ranked[:effective_k]
+    if mode in ["vector", "hybrid"]:
+        vector_index = _ensure_vector_indexes()
+        if vector_index is not None:
+            raw_query = " ".join(query_str(q) for q in queries)
+            vector_ranked = vector_index.search(
+                raw_query, top_k=effective_k, doc_ids=doc_ids
+            )
+
+    if mode == "bm25":
+        return bm25_ranked
+    if mode == "vector":
+        return vector_ranked
+    return rrf_fuse(
+        ranked_lists=[bm25_ranked, vector_ranked],
+        weights=[settings.rrf_bm25_weight, settings.rrf_vector_weight],
+        k=settings.rrf_k,
+        top_k=effective_k,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -281,6 +375,7 @@ def retrieve_chunks(
     doc_ids: list[str],
     top_k: int | None = None,
     max_chars: int | None = None,
+    mode: Literal["bm25", "vector", "hybrid"] | None = None,
 ) -> list[KnowledgeChunk]:
     """在给定文档内按问题截取片段，总量受 max_chars 预算约束。
 
@@ -305,9 +400,17 @@ def retrieve_chunks(
     if not valid:
         return []
 
-    q_tokens = tokenize(query)
-    doc_score = dict(_DOC_INDEX.score(q_tokens))
-    chunk_score = dict(_rank_chunks(q_tokens))
+    # q_tokens = tokenize(query)
+    # doc_score = dict(_DOC_INDEX.score(q_tokens))
+    # chunk_score = dict(_rank_chunks(q_tokens))
+    ranked = _rank_chunks_hybrid(queries=[query], doc_ids=valid, mode=mode)
+    chunk_score = dict(ranked)
+
+    doc_score: dict[str, float] = {}
+    for cid, score in ranked:
+        did = _CHUNKS[cid].doc_id
+        if did not in doc_score:
+            doc_score[did] = score
 
     def rank_ids(doc_id: str) -> list[str]:
         return sorted(
@@ -354,6 +457,7 @@ def retrieve_chunks_in_doc(
     doc_id: str,
     top_k: int | None = None,
     max_chars: int | None = None,
+    mode: Literal["bm25", "vector", "hybrid"] | None = None,
 ) -> list[KnowledgeChunk]:
     _ensure_indexes()
     if top_k is None:
@@ -366,10 +470,13 @@ def retrieve_chunks_in_doc(
 
     used_chars = 0
 
-    q_tokens = []
-    for query in queries:
-        q_tokens.extend(tokenize(query))
-    chunk_score = dict(_rank_chunks(q_tokens))
+    # q_tokens = []
+    # for query in queries:
+    #     q_tokens.extend(tokenize(query))
+    # chunk_score = dict(_rank_chunks(q_tokens))
+    chunk_score = dict(
+        _rank_chunks_hybrid(queries=queries, doc_ids=[doc_id], mode=mode)
+    )
 
     def rank_ids(doc_id: str) -> list[str]:
         return sorted(
@@ -397,6 +504,7 @@ def search_chunks(
     top_k_chunks: int | None = None,
     max_chars: int | None = None,
     min_score: float = 0.0,
+    mode: Literal["bm25", "vector", "hybrid"] | None = None,
 ) -> list[KnowledgeChunk]:
     _ensure_indexes()
     if isinstance(queries, str):  # 单条字符串会被按字符拆开，静默查错
@@ -406,13 +514,13 @@ def search_chunks(
     if top_k_chunks is None:
         top_k_chunks = settings.chunk_top_k
 
-    q_tokens = []
-    for query in queries:
-        q_tokens.extend(tokenize(query))
+    # q_tokens = []
+    # for query in queries:
+    #     q_tokens.extend(tokenize(query))
 
     # 全库片段降序。文档分 = 该文档最佳片段的分（降序里首次出现即最高），
     # 所以这里用片段索引反推，不需要再跑一遍 _DOC_INDEX。
-    ranked = _rank_chunks(q_tokens)
+    ranked = _rank_chunks_hybrid(queries=queries, mode=mode)
     chunk_score = dict(ranked)
     doc_score: dict[str, float] = {}
     for _cid, _score in ranked:
@@ -485,9 +593,7 @@ def format_candidates(ids: list[str], max_chars: int = 3000) -> str:
 
 
 def build_knowledge_block(
-    chunks: list[KnowledgeChunk],
-    *,
-    max_chars: int | None = None
+    chunks: list[KnowledgeChunk], *, max_chars: int | None = None
 ) -> tuple[str, list[KnowledgeChunk]] | None:
     """把检索片段拼成注入用的知识块，返回 (文本, 实际注入的片段)；无片段返回 None。
 
@@ -514,10 +620,7 @@ def build_knowledge_block(
 
     def render(i: int, n: int, c: KnowledgeChunk) -> str:
         # section = c.heading_path or c.title
-        line = (
-            f"【片段 {i}/{n}｜doc_id: {c.chunk_id}"
-            f"｜文档：{c.title}】"
-        )
+        line = f"【片段 {i}/{n}｜doc_id: {c.chunk_id}" f"｜文档：{c.title}】"
         return f"{line}\n{c.text}"
 
     # 从尾部逐个丢弃，直到渲染长度落进预算；至少保留 1 段。

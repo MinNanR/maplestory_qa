@@ -7,26 +7,28 @@
 ## 📍 当前状态快照
 
 - **当前所处阶段**：`Phase 1：现代 Hybrid RAG 混合检索、跨语言与黑话治理`
-- **当前微切片**：**`P1-S2：手写 RRF（倒数秩融合）合并 Bm25Index 与向量检索 + 轻量领域黑话词典 Query Expansion`**（状态：`⏳ 待开工`）
-- **预计耗时**：90–120 分钟（1–2 个工作日晚间）
-- **最新已完成微切片**：`P1-S1`（已完成 `EmbeddingProvider` 双后端 + 带内容指纹增量缓存的 `VectorIndex`、`tests/test_vector_index.py` 单测、全库 5066 chunk 跨语言冒烟与面试追问，待提交 Commit）
+- **当前微切片**：**`P1-S3：接入多语言 Cross-Encoder Reranker 精排层 + TurnTrace 检索子 Span 计时`**（状态：`⏳ 待开工`）
+- **预计耗时**：分 2 晚推进（Part A：Reranker Provider 与离线单测；Part B：接入 `retrieval.py` 两阶段精排 + `TurnTrace` 子 Span 计时与真实冒烟）
+- **最新已完成微切片**：`P1-S2`（已完成 RRF 融合器、冒险岛黑话词典、`retrieval.py` 三模式混合检索与降级、真实全库冒烟与面试追问；待改 `test_hybrid.py:38` 一行并提交 Commit）
 
 ---
 
-## 🛠️ 下一晚任务卡详情（P1-S2）
+## 🛠️ 下一晚任务卡详情（P1-S3）
 
-基于 `P1-S1` 跑通的 `VectorIndex`（实测已能把中文查询跨语言捞出英文技能，但暴露出专有名词/黑话失配问题），本切片将**词法检索 + 语义向量检索 + 领域黑话治理**正式融合成 Hybrid Search：
+基于 `P1-S2` 完成的 Hybrid + Glossary 粗召回（解决高召回，但 RRF 丢失了原始置信度且 Bi-Encoder 无法对 query 与 chunk 做词级 Cross-Attention 交互），本切片将检索升级为工业级 **两阶段检索（Two-Stage Retrieval：粗排高召回 → Cross-Encoder 精排高精准）** 并补齐可观测性：
 
-1. **核心开发目标**：
-   - **手写 RRF（Reciprocal Rank Fusion）融合器**：按 $\text{score}(d) = \sum_i \frac{w_i}{k + \text{rank}_i(d)}$（默认 $k=60$）无量纲合并 `Bm25Index` 与 `VectorIndex` 两路排序列表，解决 BM25 无界分数与余弦相似度 `[-1, 1]` 量纲不一致的难题；
-   - **构建轻量冒险岛领域黑话/别名词典（Glossary）与确定性 Query Expansion**：集中维护高频玩家黑话映射（如 `嘴炮 -> 激光吐息 Laser Breath`、`黑魔 -> 黑魔法师`、`蛋壳 -> Holy Magic Shell`、`红月 -> 塞伦 黎明/黄昏` 等），在检索前做确定性同义词扩展，不额外消耗 LLM 延迟；
-   - **平滑接入 [retrieval.py](file:///d:/code/maplestory_qa/backend/knowledge/retrieval.py)**：将 `search_chunks` / `retrieve_chunks` / `retrieve_chunks_in_doc` 升级为可配置开关（`bm25` / `vector` / `hybrid`，方便 `P1-S4` 做消融实验）的混合检索，并确保原有单测与 `VectorIndex` 懒初始化零回归；
-   - 编写单元测试验证 RRF 融合排序、黑话扩展命中（如“卡洛斯嘴炮”命中 `kalos#5`）及双路降级边界。
+1. **核心开发目标（建议分 Part A / Part B 两晚完成）**：
+   - **Part A**：封装 `RerankerProvider`（支持本地轻量 ONNX Cross-Encoder 如 `fastembed.rerank.cross_encoder.TextCrossEncoder` + 云端 Rerank API 双后端，保持与 `EmbeddingProvider` 一致的抽象风格），编写纯离线单元测试；
+   - **Part B**：
+     - 在 [config.py](file:///d:/code/maplestory_qa/backend/config.py) 增加 Rerank 开关与候选池配置（`rerank_enabled`、`rerank_provider`、`rerank_model`、`rerank_top_n`）；
+     - 在 [retrieval.py](file:///d:/code/maplestory_qa/backend/knowledge/retrieval.py) 接入精排层（粗召回 Top-25 → Cross-Encoder 精排 → 按预算注入，失败时优雅降级回 RRF 排序，且精排必须以**原始/清洗后 Query** 为锚点防改写漂移）；
+     - 接入 `TurnTrace` 检索子 Span 计时（拆分观测 BM25 / Vector / RRF / Rerank 各阶段耗时，为 `P1-S4` 消融实验提供结构化延迟数据）。
 2. **本切片验收闭环**：
-   - [ ] 用户亲手完成 RRF 融合器 + 领域黑话词典 + `retrieval.py` 混合检索接入并跑通单测
-   - [ ] AI 完成 `git diff` Code Review（重点看 RRF tie-break、单路空结果降级、黑话词典误匹配边界、懒加载线程/重入安全与检索模式开关）
-   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：为什么用 RRF 而非线性加权融合、规则词典 Query Expansion vs LLM Query Rewrite 的延迟/召回 Trade-off）
-   - [ ] 提交 Commit，推进至 `P1-S3`（接入多语言 Cross-Encoder Reranker 精排层 + `TurnTrace` 检索子 Span 计时）
+   - [ ] Part A：完成 `RerankerProvider` 双后端封装与离线单测
+   - [ ] Part B：接入 `retrieval.py` 两阶段精排 + `TurnTrace` 检索子 Span 计时 + 全库冒烟
+   - [ ] AI 完成 `git diff` Code Review（重点看懒加载与异常降级、Bi-Encoder vs Cross-Encoder 候选截断预算、输入长度截断与 Span 计时边界）
+   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：Cross-Encoder 为什么比 Bi-Encoder 准但不能全库跑、Rerank 阈值截断与延迟预算 Trade-off）
+   - [ ] 提交 Commit，推进至 `P1-S4`（10 道黑话/跨语言消融评测表）
 
 ---
 
@@ -40,8 +42,8 @@
 
 ### Phase 1：现代 Hybrid RAG 混合检索、跨语言与黑话治理（第 3–5 周）
 - [x] **P1-S1**：接入多语言 Embedding（`fastembed` ONNX / API）与带指纹增量缓存的本地向量索引
-- [ ] **P1-S2**：手写 RRF（倒数秩融合）合并 `Bm25Index` 与向量检索 + 轻量领域黑话词典 Query Expansion *(下一晚)*
-- [ ] **P1-S3**：接入多语言 Cross-Encoder Reranker 精排层 + `TurnTrace` 检索子 Span 计时
+- [x] **P1-S2**：手写 RRF（倒数秩融合）合并 `Bm25Index` 与向量检索 + 轻量领域黑话词典 Query Expansion
+- [ ] **P1-S3**：接入多语言 Cross-Encoder Reranker 精排层 + `TurnTrace` 检索子 Span 计时 *(下一晚)*
 - [ ] **P1-S4**：构造 10 道黑话/跨语言查询题，跑出 `BM25` vs `Vector` vs `Hybrid+黑话+Rerank` 量化消融表
 
 ### Phase 2：上下文工程与 Prompt Caching 优化（第 6–7 周）
@@ -86,3 +88,5 @@
   - **面试复盘**：准确区分 Recall（召回）与 Faithfulness（忠实度），提出出处引用核验思路，并能通过多次评测置信区间与“厂商并发上限 ÷ 单用例并发”控制压测；**需强化点**：① 关键词断言的“假绿”还包括**否定颠倒、参数记忆偷跑/夹带编造、文档级命中≠片段级命中、以及假引用**，工业界用“检索指标 + 规则防线 + **LLM-as-a-Judge / NLI 原子陈述忠实度核验** + 人工校准”分层补齐；② A/B 对比的**非确定性控制**（`temperature=0`、固定模型快照、Pass@k / Pass^k）与**指标去噪**（按 Span 拆解剥离网络波动，优先盯**结构性指标如步数/Tool Calls/Input Tokens/本地检索耗时**；用 P50 中位数防毛刺；同一时段交错跑 A/B 并警惕 `cached_tokens` 预热偏差）。
 - **P1-S1（2026-12-21）**：亲手实现 `backend/knowledge/embedding.py`（`FastEmbedProvider` 默认中英双语 `jinaai/jina-embeddings-v2-base-zh` + `OpenAICompatEmbeddingProvider` 双后端、安全 L2 归一化与 `e5` 非对称前缀）及 `backend/knowledge/vector_index.py`（`model_id` 哈希目录隔离 + 逐 chunk SHA-256 增量复用 + 临时文件原子写盘 + 脏缓存自愈）；通过 `tests/test_vector_index.py` 离线单测与全库 5066 chunk 真实跨语言冒烟（冷启动 `510s` → 热启动 `70.6ms`，7200× 加速；纯中文查复活冷却直接捞出英文 `Resurrection` 进 Top-3）。编码中主动查 `fastembed` 源码确认内置模型与前缀行为，并排查修复了 Windows 文件占用 `replace`（必须在 `with` 外）、冒号非法目录名、单元素元组 `(self._dim,)`、`np.isnan` 判空等典型坑。
   - **面试复盘**：准确理解非对称前缀对长短文本语义空间的区分、`content_hash` 在内容改版时精准失效的价值、以及 `float32` 内存线性估算；**需强化点**：① Bi-Encoder 局限要用“**单向量信息压缩瓶颈 + 查询与文档编码期零 Cross-Attention 交互导致关键局部词被平均池化稀释**”精准表达；② 缓存防云端静默升级可补充 **Canary Probe（金丝雀探针向量余弦相似度校验）**，且 `content_hash` 还能在插入/删除段落导致 `seq` 整体偏移时保住未改片段的 100% 复用；③ 规模算账注意 500 万条（1000×）为 ~15 GB 而非 148 GB，除内存外 **CPU 线性扫描延迟 `O(N·D)`** 也是瓶颈，演进路径对标 **ANN（HNSW / IVF-PQ）+ 量化（SQ/BQ + Rescoring）+ 专业向量库（FAISS / Qdrant mmap / Milvus）**，避免在线重算文档向量。
+- **P1-S2（2026-12-25）**：分 Part A / Part B 两晚亲手实现 `backend/knowledge/hybrid.py`（`rrf_fuse`）、`backend/knowledge/glossary.py`（10 条冒险岛黑话词典 + 含 ASCII 词边界防误匹配与保序去重的 `expand_query`）、`backend/config.py` 三模式开关及 `backend/knowledge/retrieval.py` 混合检索与懒加载降级接入（含 `doc_ids` 下推与文档分从混合结果反推）；真实全库冒烟中 `"卡洛斯嘴炮机制"` 在三模式下全部将 `kalos#5` 精准顶到第 1 名。编码中排查修复了 `sorted()` 未接返回值、单元素元组漏逗号、`FMA` 一词多指导致的 Query Drift 语义稀释、`_VECTOR_INDEX` 漏写回全局缓存、`monkeypatch` 每次 `new` 新实例造成假绿测试等典型工程坑。
+  - **面试复盘**：非常精准地从概率分布形状（BM25 零膨胀右偏长尾 vs 余弦单峰集中）阐明 RRF 优势，并准确指出 RRF 缺乏绝对置信度时在零命中场景的短板与前置阈值过滤思路；**需强化点**：① Min-Max 归一化除分布不对齐外，还有“单条或全低分时强行拉出满分 1.0”的边界缺陷；RRF 丢置信度的工业界标配补救是**前置阈值过滤 + 后接 Cross-Encoder Reranker 精排校准（P1-S3）**；② 规则词典 vs LLM Query Rewrite 的核心分界线是“**是否依赖上下文消歧/指代补全**”（确定性别名用词典 <1ms 兜底，多轮指代/一词多指如 `FMA` 才上 LLM）；③ 控 LLM 改写延迟用“小模型 + 按需触发 + 融入 Agent Tool-Call 生成”，控改写幻觉/Query Drift 的核心铁律是**“保留原始 Query 参与 RRF 融合保底 + 垂直专有名词库慎用 HyDE + 后置 Reranker 以原始 Query 为锚点打分”**。

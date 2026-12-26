@@ -55,6 +55,14 @@ class Settings(BaseSettings):
     embedding_api_key: str | None = None
     embedding_batch_size: int = 64
     vector_cache_dir: str = ".cache/vector_index"
+    
+    # 混合检索与黑话扩展
+    retrieval_mode: Literal["bm25", "vector", "hybrid"] = "hybrid"
+    rrf_k: int = 60
+    rrf_bm25_weight: float = 1.0
+    rrf_vector_weight: float = 1.0
+    hybrid_candidate_k: int = 40  # RRF 融合前每路取多少候选
+    glossary_enabled: bool = True
 
 
 settings = Settings()
