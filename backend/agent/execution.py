@@ -3,7 +3,7 @@ from dataclasses import asdict
 import json
 import time
 
-from backend.observability.trace import LLMSpan
+from backend.observability.trace import LLMSpan, TurnTrace, bind_trace
 from backend.tool.dispatcher import (
     dispatcher,
     ToolDispatcher,
@@ -42,7 +42,7 @@ class ToolExecutor:
             call_key = ""
         return call_key
 
-    async def run_tool(self, request: ToolCallRequest, span: LLMSpan) -> ToolCallResult:
+    async def run_tool(self, request: ToolCallRequest, span: LLMSpan, trace: TurnTrace | None = None) -> ToolCallResult:
         call_key = self._dedup_key(request)
 
         if call_key in self.tool_seen:
@@ -60,22 +60,23 @@ class ToolExecutor:
             )
         else:
             try:
-                execute_result = await asyncio.wait_for(
-                    asyncio.to_thread(self.dispatcher.dispatch, request),
-                    timeout=self.per_call_timeout_s or settings.tool_timeout_s,
-                )
-                if isinstance(execute_result, BaseException):
-                    result = ToolCallResult(
-                        tool_call_id=request.tool_call_id,
-                        name=request.name,
-                        succeeded=False,
-                        error_msg=f"工具调度失败：{execute_result!r}",
+                with bind_trace(trace=trace, parent_span_id=span.span_id, step=span.step):
+                    execute_result = await asyncio.wait_for(
+                        asyncio.to_thread(self.dispatcher.dispatch, request),
+                        timeout=self.per_call_timeout_s or settings.tool_timeout_s,
                     )
-                else:
-                    result = execute_result
-            
-                if call_key and result.succeeded:
-                    self.tool_seen.add(call_key)
+                    if isinstance(execute_result, BaseException):
+                        result = ToolCallResult(
+                            tool_call_id=request.tool_call_id,
+                            name=request.name,
+                            succeeded=False,
+                            error_msg=f"工具调度失败：{execute_result!r}",
+                        )
+                    else:
+                        result = execute_result
+                
+                    if call_key and result.succeeded:
+                        self.tool_seen.add(call_key)
             except Exception as e:
                 result = ToolCallResult(
                     tool_call_id=request.tool_call_id,
@@ -107,7 +108,7 @@ class ToolExecutor:
         return result
 
     async def run_batch(
-        self, calls: list[tuple[LLMSpan, ToolCallRequest]]
+        self, calls: list[tuple[LLMSpan, ToolCallRequest]], trace: TurnTrace | None = None
     ) -> list[ToolCallResult | BaseException]:
         sem = asyncio.Semaphore(self.max_parallel)
 
@@ -115,7 +116,7 @@ class ToolExecutor:
             request: ToolCallRequest, span: LLMSpan
         ) -> ToolCallResult:
             async with sem:
-                return await self.run_tool(request, span)
+                return await self.run_tool(request, span, trace)
 
         tasks = [
             asyncio.create_task(execute_with_semaphore(request, span))

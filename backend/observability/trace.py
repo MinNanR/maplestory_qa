@@ -19,6 +19,7 @@ span ≠ LLM 调用
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 import time
 import uuid
 from contextlib import contextmanager
@@ -41,25 +42,25 @@ class LLMSpan:
     """一次可观测的执行步骤：一次 LLM 调用 / 一次检索 / 一次工具执行。"""
 
     # —— 通用（所有 kind 都有）——
-    name: str                                  # "analysis" / "generation" / "retrieval" / "tool:xxx"
+    name: str  # "analysis" / "generation" / "retrieval" / "tool:xxx"
     kind: str = KIND_LLM
     span_id: str = field(default_factory=lambda: uuid.uuid4().hex[:8])
     started_at: datetime = field(default_factory=datetime.now)
     t0: float | None = None
     duration_ms: float | None = None
     error: str | None = None
-    step: int | None = None # 执行轮次
+    step: int | None = None  # 执行轮次
 
     # —— llm 专属 ——
     model: str | None = None
-    messages: list[dict[str, Any]] = field(default_factory=list)   # 实际发出去的 payload
+    messages: list[dict[str, Any]] = field(default_factory=list)  # 实际发出去的 payload
     response: str = ""
-    reasoning_content: str | None = None   # 推理内容
+    reasoning_content: str | None = None  # 推理内容
     input_tokens: int | None = None
     output_tokens: int | None = None
-    cached_tokens: int | None = None       # 预留：prompt cache 命中
-    usage_estimated: bool = False          # 预留：provider 不给 usage 时是估算值
-    ttft_ms: float | None = None           # 仅流式：首 token 延迟
+    cached_tokens: int | None = None  # 预留：prompt cache 命中
+    usage_estimated: bool = False  # 预留：provider 不给 usage 时是估算值
+    ttft_ms: float | None = None  # 仅流式：首 token 延迟
     stream: bool = False
     # 最后一次 choice 的结束原因："stop" / "tool_calls" / "length" / "content_filter"。
     # 这是判断"模型是想调工具还是想回答"的唯一可靠依据：
@@ -67,15 +68,14 @@ class LLMSpan:
     #   - finish_reason 是 "length" → 上下文或 max_tokens 不够，答案/参数被切掉。
     # None = provider 没给（流式下由带 choices 的尾块携带；usage 尾块 choices 为空，不带它）。
     finish_reason: str | None = None
-    attempt: int = 1                       # 预留：重试
-    parent_span_id: str | None = None      # 预留：多 agent / 工具由某次调用触发
+    attempt: int = 1  # 预留：重试
+    parent_span_id: str | None = None  # 预留：多 agent / 工具由某次调用触发
 
     # —— retrieval / tool 专属 ——
     detail: dict[str, Any] = field(default_factory=dict)
-    
+
     # tool 专属
     tool_output: str | None = None
-    
 
     @property
     def total_tokens(self) -> int | None:
@@ -147,7 +147,11 @@ class TurnTrace:
 
     @property
     def wall_ms(self) -> float:
-        return sum(s.duration_ms or 0 for s in self.spans)
+        return sum(
+            s.duration_ms or 0
+            for s in self.spans
+            if not (s.kind == KIND_RETRIEVAL and s.parent_span_id is not None)
+        )
 
     @property
     def usage_estimated(self) -> bool:
@@ -168,6 +172,8 @@ class TurnTrace:
                     "name": s.name,
                     "kind": s.kind,
                     "model": s.model,
+                    "span_id" : s.span_id,
+                    "parent_span_id": s.parent_span_id,
                     "input_tokens": s.input_tokens,
                     "output_tokens": s.output_tokens,
                     # provider 报的 prompt cache 命中量。**input_tokens 已经包含它**，
@@ -197,6 +203,7 @@ class TurnContext:
     trace: TurnTrace | None = None
     interrupted: bool = False
 
+
 @contextmanager
 def span_timer(span: LLMSpan):
     """给同步步骤（检索、工具执行）计时，并保证异常时也留下 error + duration。
@@ -216,6 +223,29 @@ def span_timer(span: LLMSpan):
         span.duration_ms = (time.perf_counter() - t0) * 1000
 
 
+_TRACE_CTX : ContextVar[tuple[TurnTrace | None, str | None, int | None]] = ContextVar(
+    "trace_ctx", default=(None, None, None)
+)
+
+
+@contextmanager
+def bind_trace(
+    trace: TurnTrace | None,
+    *,
+    parent_span_id: str | None = None,
+    step: int | None = None,
+):
+    token = _TRACE_CTX.set((trace, parent_span_id, step))
+    try:
+        yield
+    finally:
+        _TRACE_CTX.reset(token)
+
+
+def get_current_trace_context():
+    return _TRACE_CTX.get()
+
+
 def print_turn_trace(trace: TurnTrace | None) -> None:
     """控制台摘要。只用 ASCII 标记：Windows 控制台是 GBK，打不出 ✓/⚠ 会直接崩。"""
     if trace is None:
@@ -224,10 +254,13 @@ def print_turn_trace(trace: TurnTrace | None) -> None:
     print("====== Turn Trace ======")
     print(f"request_id={trace.request_id}")
     print(f"conversation_id={trace.conversation_id}")
-    print(f"spans={len(trace.spans)} llm_calls={trace.llm_calls} "
-          f"tokens in/out={trace.input_tokens}/{trace.output_tokens}")
+    print(
+        f"spans={len(trace.spans)} llm_calls={trace.llm_calls} "
+        f"tokens in/out={trace.input_tokens}/{trace.output_tokens}"
+    )
     for s in trace.spans:
         bits = [f"{s.name}({s.kind})"]
+        bits.append(f"span_id={s.span_id} | parent_span_id={s.parent_span_id}")
         if s.duration_ms is not None:
             bits.append(f"{s.duration_ms:.0f}ms")
         if s.kind == KIND_LLM:

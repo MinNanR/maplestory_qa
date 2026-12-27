@@ -28,6 +28,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import math
 from pathlib import Path
 import re
@@ -42,12 +43,20 @@ from backend.knowledge.knowledge import (
     get_knowledge,
     parse_meta_file,
 )
+from backend.knowledge.reranker import RerankerProvider, create_reranker_provider
 from backend.knowledge.vector_index import VectorIndex
 from backend.knowledge.embedding import create_embedding_provider
 from backend.knowledge.glossary import expand_query
 from backend.knowledge.hybrid import rrf_fuse
 
 import logging
+
+from backend.observability.trace import (
+    KIND_RETRIEVAL,
+    TurnTrace,
+    get_current_trace_context,
+    span_timer,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -154,6 +163,9 @@ _CHUNK_HEADING_TOKENS: dict[str, set[str]] = (
 _VECTOR_INDEX: VectorIndex | None = None
 _VECTOR_INDEX_FAILED: bool = False
 
+_RERANKER: RerankerProvider | None = None
+_RERANKER_FAILED: bool = False
+
 
 def _fingerprint() -> tuple[int, int]:
     """知识库文件指纹：(文件数, 最新 mtime_ns)。"""
@@ -253,6 +265,26 @@ def _ensure_vector_indexes() -> VectorIndex | None:
     return vector_index
 
 
+def _ensure_reranker() -> RerankerProvider | None:
+    global _RERANKER, _RERANKER_FAILED
+    if _RERANKER_FAILED:
+        return None
+    if _RERANKER is not None:
+        return _RERANKER
+
+    try:
+        reranker = create_reranker_provider(max_chars=settings.rerank_max_chars)
+        _RERANKER_FAILED = False
+    except Exception as e:
+        _RERANKER = None
+        _RERANKER_FAILED = True
+        logger.warning("Reranker init failed : %s", e)
+        return None
+
+    _RERANKER = reranker
+    return reranker
+
+
 def _rank_chunks(q_tokens: list[str]) -> list[tuple[str, float]]:
     """_CHUNK_INDEX 的 BM25 分数 × 标题命中加成，按分数降序返回。
 
@@ -272,8 +304,28 @@ def _rank_chunks(q_tokens: list[str]) -> list[tuple[str, float]]:
     return sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
 
 
+@contextmanager
+def _retrieval_span(
+    trace: TurnTrace | None, name: str, parent_span_id: str | None, step: int | None
+):
+    if trace is None:
+        yield None
+    else:
+        span = trace.start_span(
+            name=name, kind=KIND_RETRIEVAL, parent_span_id=parent_span_id, step=step
+        )
+        with span_timer(span):
+            yield span
+
+
 def _rank_chunks_hybrid(
-    queries, *, doc_ids=None, mode=None, candidate_k: int | None = None
+    queries,
+    *,
+    doc_ids=None,
+    mode=None,
+    candidate_k: int | None = None,
+    rerank: bool | None = None,
+    trace: TurnTrace | None = None,
 ) -> list[tuple[str, float]]:
     queries = [q.strip() for q in (queries or []) if q and q.strip()]
     if not queries:
@@ -293,40 +345,98 @@ def _rank_chunks_hybrid(
         return original_query
 
     _ensure_indexes()
+    rerank_enable = rerank if rerank is not None else settings.rerank_enable
+    trace_context, parent_span_id, step = get_current_trace_context()
+    trace = trace if trace is not None else trace_context
 
     bm25_ranked: list[tuple[str, float]] = []
     vector_ranked: list[tuple[str, float]] = []
     if mode in ["bm25", "hybrid"]:
-        q_tokens = []
-        for query in queries:
-            q_tokens.extend(tokenize(query_str(query)))
-        bm25_ranked = _rank_chunks(q_tokens=q_tokens)
-        if doc_ids is not None:
-            doc_id_set = set(doc_ids)
-            bm25_ranked = [
-                (cid, score)
-                for cid, score in bm25_ranked
-                if _CHUNKS[cid].doc_id in doc_id_set
-            ]
-        bm25_ranked = bm25_ranked[:effective_k]
+        with _retrieval_span(
+            trace, name="retrieval:bm25", parent_span_id=parent_span_id, step=step
+        ) as span:
+            q_tokens = []
+            for query in queries:
+                q_tokens.extend(tokenize(query_str(query)))
+            bm25_ranked = _rank_chunks(q_tokens=q_tokens)
+            if doc_ids is not None:
+                doc_id_set = set(doc_ids)
+                bm25_ranked = [
+                    (cid, score)
+                    for cid, score in bm25_ranked
+                    if _CHUNKS[cid].doc_id in doc_id_set
+                ]
+            bm25_ranked = bm25_ranked[:effective_k]
+            if span is not None:
+                span.detail = {"candidate": len(bm25_ranked)}
+            # span.detail = detail
+
     if mode in ["vector", "hybrid"]:
         vector_index = _ensure_vector_indexes()
         if vector_index is not None:
-            raw_query = " ".join(query_str(q) for q in queries)
-            vector_ranked = vector_index.search(
-                raw_query, top_k=effective_k, doc_ids=doc_ids
-            )
+            with _retrieval_span(
+                trace, name="retrieval:vector", parent_span_id=parent_span_id, step=step
+            ) as span:
+                raw_query = " ".join(query_str(q) for q in queries)
+                vector_ranked = vector_index.search(
+                    raw_query, top_k=effective_k, doc_ids=doc_ids
+                )
+                if span is not None:
+                    span.detail = {"candidate": len(vector_ranked)}
+                # span.detail = detail
 
     if mode == "bm25":
-        return bm25_ranked
-    if mode == "vector":
-        return vector_ranked
-    return rrf_fuse(
-        ranked_lists=[bm25_ranked, vector_ranked],
-        weights=[settings.rrf_bm25_weight, settings.rrf_vector_weight],
-        k=settings.rrf_k,
-        top_k=effective_k,
-    )
+        stage1 = bm25_ranked
+    elif mode == "vector":
+        stage1 = vector_ranked
+    else:
+        with _retrieval_span(
+            trace, name="retrieval:rrf", parent_span_id=parent_span_id, step=step
+        ):
+            stage1 = rrf_fuse(
+                ranked_lists=[bm25_ranked, vector_ranked],
+                weights=[settings.rrf_bm25_weight, settings.rrf_vector_weight],
+                k=settings.rrf_k,
+                top_k=effective_k,
+            )
+
+    if not rerank_enable or len(stage1) <= 1:
+        return stage1
+
+    reranker = _ensure_reranker()
+    if reranker is None:
+        logger.warning("reranker is unavailable, fall back to original result")
+        return stage1
+
+    candidates = stage1[: settings.rerank_top_n]
+    docs = [f"{_CHUNKS[cid].title}\n{_CHUNKS[cid].text}" for cid, _ in candidates]
+    rerank_query = " ".join(query_str(q) for q in queries)
+
+    with _retrieval_span(
+        trace, name="retrieval:rerank", parent_span_id=parent_span_id, step=step
+    ) as span:
+        try:
+            rerank_indices = reranker.rerank(
+                query=rerank_query, documents=docs, top_n=settings.rerank_top_n
+            )
+            reranked = [
+                (candidates[idx][0], score)
+                for idx, score in rerank_indices
+                if 0 <= idx < len(candidates)
+            ]
+            if span is not None:
+                span.detail = {
+                    "in_count": len(candidates),
+                    "out_count": len(reranked),
+                    "fallback": False,
+                }
+        except Exception as e:
+            logger.warning(f"rerank error {e}")
+            if span is not None:
+                span.error = str(e)
+                span.detail = {"in_count": len(candidates), "fallback": True}
+            return stage1
+    return reranked
 
 
 # ---------------------------------------------------------------------------

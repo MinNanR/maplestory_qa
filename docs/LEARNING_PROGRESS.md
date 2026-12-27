@@ -7,28 +7,30 @@
 ## 📍 当前状态快照
 
 - **当前所处阶段**：`Phase 1：现代 Hybrid RAG 混合检索、跨语言与黑话治理`
-- **当前微切片**：**`P1-S3：接入多语言 Cross-Encoder Reranker 精排层 + TurnTrace 检索子 Span 计时`**（状态：`⏳ 待开工`）
-- **预计耗时**：分 2 晚推进（Part A：Reranker Provider 与离线单测；Part B：接入 `retrieval.py` 两阶段精排 + `TurnTrace` 子 Span 计时与真实冒烟）
-- **最新已完成微切片**：`P1-S2`（已完成 RRF 融合器、冒险岛黑话词典、`retrieval.py` 三模式混合检索与降级、真实全库冒烟与面试追问；待改 `test_hybrid.py:38` 一行并提交 Commit）
+- **当前微切片**：**`P1-S4：构造 10 道黑话/跨语言查询题，跑出 BM25 vs Vector vs Hybrid+黑话+Rerank 量化消融表`**（状态：`⏳ 待开工`）
+- **预计耗时**：1–2 晚（1.5~3 小时）
+- **最新已完成微切片**：`P1-S3`（已完成双后端 `RerankerProvider`、`retrieval.py` 两阶段精排与降级、`TurnTrace` `ContextVar` 检索子 Span 计时、8/8 离线单测与全库真实重排冒烟及面试追问；待补 `test_hybrid.py` 关 rerank 开关与 `retrieval:rerank` 成功分支 `detail` 后提交 Commit）
 
 ---
 
-## 🛠️ 下一晚任务卡详情（P1-S3）
+## 🛠️ 下一晚任务卡详情（P1-S4）
 
-基于 `P1-S2` 完成的 Hybrid + Glossary 粗召回（解决高召回，但 RRF 丢失了原始置信度且 Bi-Encoder 无法对 query 与 chunk 做词级 Cross-Attention 交互），本切片将检索升级为工业级 **两阶段检索（Two-Stage Retrieval：粗排高召回 → Cross-Encoder 精排高精准）** 并补齐可观测性：
+至此 Phase 1 的检索技术栈（多语言 Embedding + BM25 + RRF + 领域黑话词典 + Cross-Encoder Reranker + `TurnTrace` 检索子 Span）已全部搭建完成。本切片为 **Phase 1 收官量化验收**，旨在沉淀可直接写入简历 STAR 的一手消融实验数据：
 
-1. **核心开发目标（建议分 Part A / Part B 两晚完成）**：
-   - **Part A**：封装 `RerankerProvider`（支持本地轻量 ONNX Cross-Encoder 如 `fastembed.rerank.cross_encoder.TextCrossEncoder` + 云端 Rerank API 双后端，保持与 `EmbeddingProvider` 一致的抽象风格），编写纯离线单元测试；
-   - **Part B**：
-     - 在 [config.py](file:///d:/code/maplestory_qa/backend/config.py) 增加 Rerank 开关与候选池配置（`rerank_enabled`、`rerank_provider`、`rerank_model`、`rerank_top_n`）；
-     - 在 [retrieval.py](file:///d:/code/maplestory_qa/backend/knowledge/retrieval.py) 接入精排层（粗召回 Top-25 → Cross-Encoder 精排 → 按预算注入，失败时优雅降级回 RRF 排序，且精排必须以**原始/清洗后 Query** 为锚点防改写漂移）；
-     - 接入 `TurnTrace` 检索子 Span 计时（拆分观测 BM25 / Vector / RRF / Rerank 各阶段耗时，为 `P1-S4` 消融实验提供结构化延迟数据）。
+1. **核心开发目标**：
+   - 构造 **10 道聚焦玩家黑话、别名错字、中英跨语言技能与多跳机制定位的评测题**（与 Phase 0 通用题互补，专门放大检索层差异）；
+   - 基于 [my_eval/eval.py](file:///d:/code/maplestory_qa/my_eval/eval.py)（或独立轻量消融脚本），在**相同题集**上对比 4 组检索配置：
+     - `BM25`（关闭黑话与重排）
+     - `Vector`（纯多语言向量）
+     - `Hybrid + Glossary`（无重排）
+     - `Hybrid + Glossary + Rerank`（完整两阶段精排）
+   - 采集并输出量化 Markdown 消融对比表：**Top-K 片段/文档命中率（Recall@K / MRR）、检索子 Span 分项耗时（`bm25` / `vector` / `rrf` / `rerank` ms）**，以及端到端 Agent 步数/Token/答案通过率对比（按需可选轻量抽样或全跑）。
 2. **本切片验收闭环**：
-   - [ ] Part A：完成 `RerankerProvider` 双后端封装与离线单测
-   - [ ] Part B：接入 `retrieval.py` 两阶段精排 + `TurnTrace` 检索子 Span 计时 + 全库冒烟
-   - [ ] AI 完成 `git diff` Code Review（重点看懒加载与异常降级、Bi-Encoder vs Cross-Encoder 候选截断预算、输入长度截断与 Span 计时边界）
-   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：Cross-Encoder 为什么比 Bi-Encoder 准但不能全库跑、Rerank 阈值截断与延迟预算 Trade-off）
-   - [ ] 提交 Commit，推进至 `P1-S4`（10 道黑话/跨语言消融评测表）
+   - [ ] 构造 10 道高质量黑话/跨语言检索评测题（含期望 `doc_id` / 关键词或片段标注）
+   - [ ] 跑通 4 组消融实验并输出清晰 Markdown 量化对比报告
+   - [ ] AI 完成 Code Review 与数据解读（分析收益来源、失败案例与延迟瓶颈）
+   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：如何设计有说服力的 RAG 消融实验与 Recall@K / MRR / NDCG 选型、如何将本阶段数据提炼为简历 STAR 指标）
+   - [ ] 提交 Commit，**Phase 1 结业**，推进至 `Phase 2`（`P2-S1` Prompt Cache 命中率观测）
 
 ---
 
@@ -43,8 +45,8 @@
 ### Phase 1：现代 Hybrid RAG 混合检索、跨语言与黑话治理（第 3–5 周）
 - [x] **P1-S1**：接入多语言 Embedding（`fastembed` ONNX / API）与带指纹增量缓存的本地向量索引
 - [x] **P1-S2**：手写 RRF（倒数秩融合）合并 `Bm25Index` 与向量检索 + 轻量领域黑话词典 Query Expansion
-- [ ] **P1-S3**：接入多语言 Cross-Encoder Reranker 精排层 + `TurnTrace` 检索子 Span 计时 *(下一晚)*
-- [ ] **P1-S4**：构造 10 道黑话/跨语言查询题，跑出 `BM25` vs `Vector` vs `Hybrid+黑话+Rerank` 量化消融表
+- [x] **P1-S3**：接入多语言 Cross-Encoder Reranker 精排层 + `TurnTrace` 检索子 Span 计时
+- [ ] **P1-S4**：构造 10 道黑话/跨语言查询题，跑出 `BM25` vs `Vector` vs `Hybrid+黑话+Rerank` 量化消融表 *(下一晚)*
 
 ### Phase 2：上下文工程与 Prompt Caching 优化（第 6–7 周）
 - [ ] **P2-S1**：在 `my_eval.py` 中接入 `cached_tokens` 命中率观测并审计前缀稳定性
@@ -90,3 +92,5 @@
   - **面试复盘**：准确理解非对称前缀对长短文本语义空间的区分、`content_hash` 在内容改版时精准失效的价值、以及 `float32` 内存线性估算；**需强化点**：① Bi-Encoder 局限要用“**单向量信息压缩瓶颈 + 查询与文档编码期零 Cross-Attention 交互导致关键局部词被平均池化稀释**”精准表达；② 缓存防云端静默升级可补充 **Canary Probe（金丝雀探针向量余弦相似度校验）**，且 `content_hash` 还能在插入/删除段落导致 `seq` 整体偏移时保住未改片段的 100% 复用；③ 规模算账注意 500 万条（1000×）为 ~15 GB 而非 148 GB，除内存外 **CPU 线性扫描延迟 `O(N·D)`** 也是瓶颈，演进路径对标 **ANN（HNSW / IVF-PQ）+ 量化（SQ/BQ + Rescoring）+ 专业向量库（FAISS / Qdrant mmap / Milvus）**，避免在线重算文档向量。
 - **P1-S2（2026-12-25）**：分 Part A / Part B 两晚亲手实现 `backend/knowledge/hybrid.py`（`rrf_fuse`）、`backend/knowledge/glossary.py`（10 条冒险岛黑话词典 + 含 ASCII 词边界防误匹配与保序去重的 `expand_query`）、`backend/config.py` 三模式开关及 `backend/knowledge/retrieval.py` 混合检索与懒加载降级接入（含 `doc_ids` 下推与文档分从混合结果反推）；真实全库冒烟中 `"卡洛斯嘴炮机制"` 在三模式下全部将 `kalos#5` 精准顶到第 1 名。编码中排查修复了 `sorted()` 未接返回值、单元素元组漏逗号、`FMA` 一词多指导致的 Query Drift 语义稀释、`_VECTOR_INDEX` 漏写回全局缓存、`monkeypatch` 每次 `new` 新实例造成假绿测试等典型工程坑。
   - **面试复盘**：非常精准地从概率分布形状（BM25 零膨胀右偏长尾 vs 余弦单峰集中）阐明 RRF 优势，并准确指出 RRF 缺乏绝对置信度时在零命中场景的短板与前置阈值过滤思路；**需强化点**：① Min-Max 归一化除分布不对齐外，还有“单条或全低分时强行拉出满分 1.0”的边界缺陷；RRF 丢置信度的工业界标配补救是**前置阈值过滤 + 后接 Cross-Encoder Reranker 精排校准（P1-S3）**；② 规则词典 vs LLM Query Rewrite 的核心分界线是“**是否依赖上下文消歧/指代补全**”（确定性别名用词典 <1ms 兜底，多轮指代/一词多指如 `FMA` 才上 LLM）；③ 控 LLM 改写延迟用“小模型 + 按需触发 + 融入 Agent Tool-Call 生成”，控改写幻觉/Query Drift 的核心铁律是**“保留原始 Query 参与 RRF 融合保底 + 垂直专有名词库慎用 HyDE + 后置 Reranker 以原始 Query 为锚点打分”**。
+- **P1-S3（2026-12-26）**：周六单日完整拿下双后端 `backend/knowledge/reranker.py`（`FastEmbedRerankerProvider` 默认 `BAAI/bge-reranker-v2-m3-int8` 含数值稳定分段 Sigmoid 归一化 + `ApiRerankerProvider` 兼容 `/v1/rerank` HTTP 契约）、`backend/observability/trace.py`（`ContextVar` 跨 `asyncio.to_thread` 透传 `bind_trace`、`wall_ms` 排除嵌套 `KIND_RETRIEVAL` 防重复累加、`summary()` 补齐 `span_id`/`parent_span_id`）、`execution.py`/`loop.py` 绑定以及 `retrieval.py` 两阶段精排与运行时异常降级；`tests/test_reranker.py` 8/8 与 `test_dispatcher_validation.py` 全绿；全库真实重排冒烟中 `"卡洛斯嘴炮机制"` 将噪声 `seren#5` 踢出 Top-5、`kalos#8` 从第 5 跃升第 2（`0.956 / 0.565` 清晰置信度断层），`TurnTrace` 精准暴露出本地 CPU 重排 `4214ms` 瓶颈（`bm25 67ms` / `vector 167ms` / `rrf 0ms`）。编码中排查修复了布尔取反优先级反转、`mode_id`/`model_id` 抽象属性拼写不一、云端 API 二次 Sigmoid、`ContextVar` 冒号误写等号、`if/if` 贯穿覆盖 `stage1`、`try` 未包住 `reranker.rerank()`、`rerank_indices[idx]` 错索引等典型坑。
+  - **面试复盘**：准确答出 Cross-Encoder 词级交互优势、动态长度/候选池折中、切换云端 GPU API 加速，以及**阈值过高在 Agent 循环中引发“证据不足→触发更多检索轮次”负反馈**的精彩洞察；**需强化点**：① 严防概念混淆——Pointwise Cross-Encoder 是逐对 `[CLS] q [SEP] d_i [SEP]` 独立打分，不存在“全库放一起稀释注意力”，不能跑全库的根本原因是**无法离线预计算文档向量 + 每次查询需跑 `O(N)` 次 Transformer 前向推理**（5066 条 ≈ 17 分钟）；② 记住自注意力延迟公式 **`O(N·L²)`**（截短单段长度 $L$ 比减候选数 $N$ 省得更快）；③ 区分“阈值截断省的是**下游 LLM 的输入 Token 与噪声**，不省 Reranker 本身耗时”，且不同查询/跨语言分数标定漂移大，工程上要用**相对断崖截断 + 保底 `min_keep` + 保守绝对下限**组合，避免一刀切。

@@ -35,8 +35,10 @@ class Settings(BaseSettings):
     knowledge_max_chars: int = 6000  # 单轮注入知识片段的总预算（字符）
     knowledge_pool_max_docs: int = 6  # 会话知识池最多同时保留的文档数（超出淘汰最旧）
     chunk_search_top_n_docs: int = 6  # 检索阶段最多命中的文档数（用于计算 chunk_top_k）
-    chunk_search_per_doc: int = 3  # 检索阶段每个文档最多命中的片段数（用于计算 chunk_top_k）
-    heading_alpha: float = 3.0 # 检索时标题的权重
+    chunk_search_per_doc: int = (
+        3  # 检索阶段每个文档最多命中的片段数（用于计算 chunk_top_k）
+    )
+    heading_alpha: float = 3.0  # 检索时标题的权重
 
     # token 采集与成本核算
     # 流式响应默认不带,True时为每个块都携带用量统计，False时只在最后一个块提供用量统计
@@ -47,15 +49,15 @@ class Settings(BaseSettings):
     llm_price_input_per_mtok: float | None = None
     llm_price_output_per_mtok: float | None = None
     llm_price_cached_per_mtok: float | None = None
-    
+
     # 向量编码相关
     embedding_provider: Literal["fastembed", "openai"] = "fastembed"
     embedding_model: str = "jinaai/jina-embeddings-v2-base-zh"
-    embedding_api_base_url: str | None = None 
+    embedding_api_base_url: str | None = None
     embedding_api_key: str | None = None
     embedding_batch_size: int = 64
     vector_cache_dir: str = ".cache/vector_index"
-    
+
     # 混合检索与黑话扩展
     retrieval_mode: Literal["bm25", "vector", "hybrid"] = "hybrid"
     rrf_k: int = 60
@@ -63,6 +65,16 @@ class Settings(BaseSettings):
     rrf_vector_weight: float = 1.0
     hybrid_candidate_k: int = 40  # RRF 融合前每路取多少候选
     glossary_enabled: bool = True
+
+    # 重排相关
+    rerank_enable: bool = True
+    rerank_top_n: int = 20
+    rerank_max_chars: int = 1500
+    rerank_provider: Literal["fastembed", "api"] = "fastembed"
+    rerank_model: str = "BAAI/bge-reranker-v2-m3-int8"
+    rerank_api_base_url: str | None = None
+    rerank_api_key: str | None = None
+    rerank_batch_size: int = 64
 
 
 settings = Settings()

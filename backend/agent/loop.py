@@ -190,7 +190,7 @@ async def run_loop(
                 for tc in tool_calls
             ]
 
-            executor_results = await executor.run_batch(tools_executions)
+            executor_results = await executor.run_batch(tools_executions, trace=turn.trace)
             round_evidence: set[str] = set()
 
             # 与 tools_executions 并行取，这样即使 run_tool 抛异常逃出来，

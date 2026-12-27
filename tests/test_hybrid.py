@@ -4,9 +4,12 @@ from backend.knowledge.hybrid import rrf_fuse
 from backend.knowledge.glossary import expand_query
 
 from backend.knowledge import retrieval as retrieval
+from backend.config import settings
 
 
-def test_rrf_consensus_beats_single_rank1():
+def test_rrf_consensus_beats_single_rank1(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(settings, "rerank_enable", False)
+    
     ranked_lists = [
         [("a", 0.9), ("b", 0.8)],
         [("c", 0.9), ("b", 0.8)],
@@ -15,7 +18,9 @@ def test_rrf_consensus_beats_single_rank1():
     assert [cid for cid, _ in rrf_list] == ["b", "a", "c"]
 
 
-def test_rrf_dedup_and_tie_break():
+def test_rrf_dedup_and_tie_break(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(settings, "rerank_enable", False)
+    
     ranked_lists = [
         [("b", 0.9), ("b", 0.8), ("a", 0.7)],
         [("a", 0.9), ("b", 0.8)],
@@ -27,7 +32,9 @@ def test_rrf_dedup_and_tie_break():
     assert rrf_list[1][1] == pytest.approx(expected)
 
 
-def test_rrf_empty_and_validation():
+def test_rrf_empty_and_validation(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(settings, "rerank_enable", False)
+    
     ranked_list = [[], [("a", 0.8), ("b", 0.7), ("c", 0.6)]]
     rrf_list = rrf_fuse(ranked_lists=ranked_list)
     assert rrf_list[0][0] == "a" and rrf_list[1][0] == "b" and rrf_list[2][0] == "c"
@@ -85,6 +92,7 @@ def test_mode_switch_and_lazy_load(monkeypatch: pytest.MonkeyPatch):
 
     fake_vector_index = FakeVectorIndex()
     monkeypatch.setattr(retrieval, "_ensure_vector_indexes", lambda: fake_vector_index)
+    monkeypatch.setattr(settings, "rerank_enable", False)
 
     retrieval._rank_chunks_hybrid(queries=["kalos"], mode="bm25")
     assert not fake_vector_index._used
@@ -99,6 +107,7 @@ def test_mode_switch_and_lazy_load(monkeypatch: pytest.MonkeyPatch):
 
 def test_search_fall_back(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(retrieval, "_ensure_vector_indexes", lambda: None)
+    monkeypatch.setattr(settings, "rerank_enable", False)
 
     rank_hybrid = retrieval._rank_chunks_hybrid(queries=["卡洛斯"], mode="hybrid")
     rank_bm25 = retrieval._rank_chunks_hybrid(queries=["卡洛斯"], mode="bm25")
@@ -109,6 +118,7 @@ def test_search_fall_back(monkeypatch: pytest.MonkeyPatch):
 def test_glossary(monkeypatch: pytest.MonkeyPatch):
     fake_vector_index = FakeVectorIndex()
     monkeypatch.setattr(retrieval, "_ensure_vector_indexes", lambda: fake_vector_index)
+    monkeypatch.setattr(settings, "rerank_enable", False)
 
     retrieval.retrieve_chunks_in_doc(["嘴炮"], doc_id="kalos", mode="hybrid")
     assert (
