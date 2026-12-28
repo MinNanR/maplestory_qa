@@ -20,6 +20,7 @@ class EvalCase:
     category: str
     question: str
     expected_doc_ids: list[str] = field(default_factory=list)
+    expected_chunk_ids: list[str] = field(default_factory=list)
     must_contain_all: list[str] = field(default_factory=list)
     must_contain_any: list[str] = field(default_factory=list)
     must_not_contain: list[str] = field(default_factory=list)

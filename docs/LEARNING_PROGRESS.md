@@ -6,31 +6,27 @@
 
 ## 📍 当前状态快照
 
-- **当前所处阶段**：`Phase 1：现代 Hybrid RAG 混合检索、跨语言与黑话治理`
-- **当前微切片**：**`P1-S4：构造 10 道黑话/跨语言查询题，跑出 BM25 vs Vector vs Hybrid+黑话+Rerank 量化消融表`**（状态：`⏳ 待开工`）
-- **预计耗时**：1–2 晚（1.5~3 小时）
-- **最新已完成微切片**：`P1-S3`（已完成双后端 `RerankerProvider`、`retrieval.py` 两阶段精排与降级、`TurnTrace` `ContextVar` 检索子 Span 计时、8/8 离线单测与全库真实重排冒烟及面试追问；待补 `test_hybrid.py` 关 rerank 开关与 `retrieval:rerank` 成功分支 `detail` 后提交 Commit）
+- **当前所处阶段**：`Phase 2：上下文工程与 Prompt Caching 优化`
+- **当前微切片**：**`P2-S1：在 my_eval.py 中接入 cached_tokens 命中率观测并审计前缀稳定性`**（状态：`⏳ 待开工`）
+- **预计耗时**：1 晚（1.5~2 小时）
+- **最新已完成微切片**：`P1-S4`（**Phase 1 正式结业！** 完成 `my_eval/eval_retrieval.py` 10 题 4 组离线消融实验：`BM25` → `Vector` → `Hybrid+Glossary` → `Hybrid+Glossary+Rerank`，`Hit@5` 从 `60%` 升至 `90%`、`MRR@10` 从 `0.323` 升至 `0.900`、9/9 召回题全中 Top-1，子 Span 精准归因本地 CPU 重排占 97.8% 延迟；待提交 P1-S4 Commit）
 
 ---
 
-## 🛠️ 下一晚任务卡详情（P1-S4）
+## 🛠️ 下一晚任务卡详情（P2-S1）
 
-至此 Phase 1 的检索技术栈（多语言 Embedding + BM25 + RRF + 领域黑话词典 + Cross-Encoder Reranker + `TurnTrace` 检索子 Span）已全部搭建完成。本切片为 **Phase 1 收官量化验收**，旨在沉淀可直接写入简历 STAR 的一手消融实验数据：
+Phase 1 混合检索与精排已收官。进入 **Phase 2（上下文工程与 Prompt Caching 优化）**，第一晚先建立“缓存与前缀”的可观测基线，再动刀做上下文折叠：
 
 1. **核心开发目标**：
-   - 构造 **10 道聚焦玩家黑话、别名错字、中英跨语言技能与多跳机制定位的评测题**（与 Phase 0 通用题互补，专门放大检索层差异）；
-   - 基于 [my_eval/eval.py](file:///d:/code/maplestory_qa/my_eval/eval.py)（或独立轻量消融脚本），在**相同题集**上对比 4 组检索配置：
-     - `BM25`（关闭黑话与重排）
-     - `Vector`（纯多语言向量）
-     - `Hybrid + Glossary`（无重排）
-     - `Hybrid + Glossary + Rerank`（完整两阶段精排）
-   - 采集并输出量化 Markdown 消融对比表：**Top-K 片段/文档命中率（Recall@K / MRR）、检索子 Span 分项耗时（`bm25` / `vector` / `rrf` / `rerank` ms）**，以及端到端 Agent 步数/Token/答案通过率对比（按需可选轻量抽样或全跑）。
+   - **审计前缀稳定性**：逐行检查 `backend/llm/prompts.py`、`backend/agent/projection.py`、`backend/agent/loop.py`、`backend/tool/dispatcher.py` 中发给 LLM 的 `system prompt`、`tools` JSON Schema 与历史 `messages` 顺序——确认是否存在动态时间戳、无序 `dict/set`、每轮变动的内容破坏 KV Cache 前缀命中；
+   - **升级 `my_eval/eval.py` 观测多轮 Cache 命中率**：设计一组 **3~4 轮同会话连续追问**（复用同一 `conversation_id`），在评测报告中新增 **`cache_hit_rate`（`cached_tokens / input_tokens`）**、逐轮 `input_tokens` 增长曲线，以及按厂商单价估算的**真实成本与节省比例**；
+   - 若审计发现破坏前缀缓存的隐患（如非确定性序列化或动态前缀），当晚一并修复并跑出修复前后对比数据。
 2. **本切片验收闭环**：
-   - [ ] 构造 10 道高质量黑话/跨语言检索评测题（含期望 `doc_id` / 关键词或片段标注）
-   - [ ] 跑通 4 组消融实验并输出清晰 Markdown 量化对比报告
-   - [ ] AI 完成 Code Review 与数据解读（分析收益来源、失败案例与延迟瓶颈）
-   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：如何设计有说服力的 RAG 消融实验与 Recall@K / MRR / NDCG 选型、如何将本阶段数据提炼为简历 STAR 指标）
-   - [ ] 提交 Commit，**Phase 1 结业**，推进至 `Phase 2`（`P2-S1` Prompt Cache 命中率观测）
+   - [ ] 完成系统提示词、工具 Schema 与消息序列的 Prompt Cache 前缀稳定性审计
+   - [ ] 在 `my_eval` 中跑通多轮连续追问并输出 `cached_tokens` 命中率与成本折算基线表
+   - [ ] AI 完成 Code Review 与数据解读
+   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：LLM KV Cache / Prompt Caching 前缀匹配底层原理与什么操作会导致全量 Cache 失效、工具定义/动态变量放前缀还是放后缀的工程规范）
+   - [ ] 提交 Commit 并推进至 `P2-S2`（`projection.py` 未引用旧 `ToolMessage` 单行存根折叠）
 
 ---
 
@@ -46,10 +42,10 @@
 - [x] **P1-S1**：接入多语言 Embedding（`fastembed` ONNX / API）与带指纹增量缓存的本地向量索引
 - [x] **P1-S2**：手写 RRF（倒数秩融合）合并 `Bm25Index` 与向量检索 + 轻量领域黑话词典 Query Expansion
 - [x] **P1-S3**：接入多语言 Cross-Encoder Reranker 精排层 + `TurnTrace` 检索子 Span 计时
-- [ ] **P1-S4**：构造 10 道黑话/跨语言查询题，跑出 `BM25` vs `Vector` vs `Hybrid+黑话+Rerank` 量化消融表 *(下一晚)*
+- [x] **P1-S4**：构造 10 道黑话/跨语言查询题，跑出 `BM25` vs `Vector` vs `Hybrid+黑话+Rerank` 量化消融表
 
 ### Phase 2：上下文工程与 Prompt Caching 优化（第 6–7 周）
-- [ ] **P2-S1**：在 `my_eval.py` 中接入 `cached_tokens` 命中率观测并审计前缀稳定性
+- [ ] **P2-S1**：在 `my_eval.py` 中接入 `cached_tokens` 命中率观测并审计前缀稳定性 *(下一晚)*
 - [ ] **P2-S2**：改造 `projection.py` 实现未引用历史 `ToolMessage` 单行存根折叠（保 `tool_call_id` 配对）
 - [ ] **P2-S3**：6–8 轮长对话压测 Token 降幅并构造一例“过度压缩丢细节”反例
 
@@ -94,3 +90,5 @@
   - **面试复盘**：非常精准地从概率分布形状（BM25 零膨胀右偏长尾 vs 余弦单峰集中）阐明 RRF 优势，并准确指出 RRF 缺乏绝对置信度时在零命中场景的短板与前置阈值过滤思路；**需强化点**：① Min-Max 归一化除分布不对齐外，还有“单条或全低分时强行拉出满分 1.0”的边界缺陷；RRF 丢置信度的工业界标配补救是**前置阈值过滤 + 后接 Cross-Encoder Reranker 精排校准（P1-S3）**；② 规则词典 vs LLM Query Rewrite 的核心分界线是“**是否依赖上下文消歧/指代补全**”（确定性别名用词典 <1ms 兜底，多轮指代/一词多指如 `FMA` 才上 LLM）；③ 控 LLM 改写延迟用“小模型 + 按需触发 + 融入 Agent Tool-Call 生成”，控改写幻觉/Query Drift 的核心铁律是**“保留原始 Query 参与 RRF 融合保底 + 垂直专有名词库慎用 HyDE + 后置 Reranker 以原始 Query 为锚点打分”**。
 - **P1-S3（2026-12-26）**：周六单日完整拿下双后端 `backend/knowledge/reranker.py`（`FastEmbedRerankerProvider` 默认 `BAAI/bge-reranker-v2-m3-int8` 含数值稳定分段 Sigmoid 归一化 + `ApiRerankerProvider` 兼容 `/v1/rerank` HTTP 契约）、`backend/observability/trace.py`（`ContextVar` 跨 `asyncio.to_thread` 透传 `bind_trace`、`wall_ms` 排除嵌套 `KIND_RETRIEVAL` 防重复累加、`summary()` 补齐 `span_id`/`parent_span_id`）、`execution.py`/`loop.py` 绑定以及 `retrieval.py` 两阶段精排与运行时异常降级；`tests/test_reranker.py` 8/8 与 `test_dispatcher_validation.py` 全绿；全库真实重排冒烟中 `"卡洛斯嘴炮机制"` 将噪声 `seren#5` 踢出 Top-5、`kalos#8` 从第 5 跃升第 2（`0.956 / 0.565` 清晰置信度断层），`TurnTrace` 精准暴露出本地 CPU 重排 `4214ms` 瓶颈（`bm25 67ms` / `vector 167ms` / `rrf 0ms`）。编码中排查修复了布尔取反优先级反转、`mode_id`/`model_id` 抽象属性拼写不一、云端 API 二次 Sigmoid、`ContextVar` 冒号误写等号、`if/if` 贯穿覆盖 `stage1`、`try` 未包住 `reranker.rerank()`、`rerank_indices[idx]` 错索引等典型坑。
   - **面试复盘**：准确答出 Cross-Encoder 词级交互优势、动态长度/候选池折中、切换云端 GPU API 加速，以及**阈值过高在 Agent 循环中引发“证据不足→触发更多检索轮次”负反馈**的精彩洞察；**需强化点**：① 严防概念混淆——Pointwise Cross-Encoder 是逐对 `[CLS] q [SEP] d_i [SEP]` 独立打分，不存在“全库放一起稀释注意力”，不能跑全库的根本原因是**无法离线预计算文档向量 + 每次查询需跑 `O(N)` 次 Transformer 前向推理**（5066 条 ≈ 17 分钟）；② 记住自注意力延迟公式 **`O(N·L²)`**（截短单段长度 $L$ 比减候选数 $N$ 省得更快）；③ 区分“阈值截断省的是**下游 LLM 的输入 Token 与噪声**，不省 Reranker 本身耗时”，且不同查询/跨语言分数标定漂移大，工程上要用**相对断崖截断 + 保底 `min_keep` + 保守绝对下限**组合，避免一刀切。
+- **P1-S4（2026-12-28）**：亲手编写离线消融脚本 `my_eval/eval_retrieval.py`（复用 `EvalCase` + `override_settings` 上下文管理器 + `bind_trace` 采集子 Span 耗时），基于 10 道覆盖黑话/跨语言/精确术语/高频词多噪声的真实片段级评测集跑出 4 组消融报告（`my_eval/eval_result/retrieval_result_2026-12-28_152848.md`）：`BM25`（Hit@5 `60%`, MRR@10 `0.323`, `13.5ms`）→ `Vector`（Hit@5 `50%`, MRR@10 `0.383`, `58.3ms`）→ `Hybrid+Glossary`（Hit@5 `90%`, MRR@10 `0.770`, `35.0ms`）→ `Hybrid+Glossary+Rerank`（Hit@5 `90%`, MRR@10 `0.900`, 9/9 召回题全中 Top-1, `10388ms` 其中 `rerank` 占 `97.8%`）。编码中排查修复了漏加 `@dataclass`、`k.lower` 漏括号、外层 `span` 被循环变量覆写、`expected_doc_ids` 误写成 `expected_chunk_ids` 导致全 `0%`、未截断 `[:10]` 导致 MRR@10 口径不一致及 Warmup 预热等典型坑。
+  - **面试复盘**：准确抓住 `rerank` 占 97.8% 延迟并提出切换云端 GPU API 方案，简历 STAR 初稿核心量化数据完整；**需强化点**：① 区分检索层指标与端到端指标——多跳/多相关文档场景下 **`MRR@10` 的盲区是只看首个命中排名、完全忽略第 2/3 个必看片段是否召回**，工业界应改用 **Recall@K（多片段完整召回率）+ NDCG@K（位置折损 + 多级相关性）**；② 排查 Bad Case 不可仅凭 Top-10 结果推测，因粗排送入 Reranker 的是 Top-20，必须**逐级打点漏斗排查**（Query 扩展词 → BM25/Vector Top-40 → RRF Top-20 → Rerank 原始分与截断长度）；③ 延迟优化除换 GPU API 外，还要配合**算法/系统层组合拳**（按 `O(N·L²)` 缩减 `rerank_top_n` / `rerank_max_chars`、置信度门控自适应跳重排、双路检索并行、高频缓存）；④ **严防简历致命拼写错误**：是 **`MRR@10`**（Mean Reciprocal Rank），千万不要写成 `MMR@10`（Maximal Marginal Relevance）。
