@@ -68,9 +68,14 @@ ENTRY_START_RE = re.compile(r"^-\s*id:\s*(?P<value>.+?)\s*$", re.MULTILINE)
 # 条目字段：2 空格及以上缩进的 title / description / keyword
 ENTRY_FIELD_RE = re.compile(r"^\s{2,}(?P<key>title|description|keyword):\s*(?P<value>.*?)\s*$", re.MULTILINE)
 
+from backend.config import settings
+
 # 模块位于 <仓库根>/backend/knowledge/knowledge.py，parents[2] 即仓库根目录
 _REPO_ROOT = Path(__file__).resolve().parents[2] if "__file__" in globals() else Path.cwd()
-DEFAULT_KNOWLEDGE_DIR = _REPO_ROOT / "knowledge"
+_kb_dir_cfg = Path(settings.knowledge_dir)
+DEFAULT_KNOWLEDGE_DIR = (
+    _kb_dir_cfg if _kb_dir_cfg.is_absolute() else (_REPO_ROOT / _kb_dir_cfg)
+).resolve()
 
 # 不视为知识文件的文件名
 _NON_DOC_NAMES = {"meta.md", "readme.md"}

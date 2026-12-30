@@ -242,6 +242,22 @@ def _ensure_indexes() -> None:
     _VECTOR_INDEX_FAILED = False
 
 
+def _resolve_vector_cache_dir() -> str:
+    """按知识库目录自动隔离向量缓存，避免切换 KNOWLEDGE_DIR 时互相覆写。
+
+    - 若显式配置了非默认 VECTOR_CACHE_DIR，直接使用用户配置；
+    - 若使用默认 knowledge 目录，保持 .cache/vector_index 兼容既有缓存；
+    - 若切换到其他目录（如 knowledge_ext），自动派生 .cache/vector_index_<目录名>。
+    """
+    cache_dir = settings.vector_cache_dir
+    if cache_dir != ".cache/vector_index":
+        return cache_dir
+    if DEFAULT_KNOWLEDGE_DIR.name == "knowledge":
+        return cache_dir
+    safe_name = re.sub(r"[^a-zA-Z0-9._-]+", "_", DEFAULT_KNOWLEDGE_DIR.name).strip("_") or "custom"
+    return f"{cache_dir}_{safe_name}"
+
+
 def _ensure_vector_indexes() -> VectorIndex | None:
     global _VECTOR_INDEX, _VECTOR_INDEX_FAILED
     if _VECTOR_INDEX_FAILED:
@@ -252,7 +268,7 @@ def _ensure_vector_indexes() -> VectorIndex | None:
     try:
         embedding_provider = create_embedding_provider()
         vector_index = VectorIndex(
-            provider=embedding_provider, cache_dir=settings.vector_cache_dir
+            provider=embedding_provider, cache_dir=_resolve_vector_cache_dir()
         )
         vector_index.build_or_load(list(_CHUNKS.values()))
     except Exception as e:
