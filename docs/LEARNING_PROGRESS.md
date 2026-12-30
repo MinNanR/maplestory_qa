@@ -7,26 +7,26 @@
 ## 📍 当前状态快照
 
 - **当前所处阶段**：`Phase 2：上下文工程与 Prompt Caching 优化`
-- **当前微切片**：**`P2-S1：在 my_eval.py 中接入 cached_tokens 命中率观测并审计前缀稳定性`**（状态：`⏳ 待开工`）
+- **当前微切片**：**`P2-S2：改造 projection.py 实现未引用历史 ToolMessage 单行存根折叠（保 tool_call_id 配对）`**（状态：`⏳ 待开工`）
 - **预计耗时**：1 晚（1.5~2 小时）
-- **最新已完成微切片**：`P1-S4`（**Phase 1 正式结业！** 完成 `my_eval/eval_retrieval.py` 10 题 4 组离线消融实验：`BM25` → `Vector` → `Hybrid+Glossary` → `Hybrid+Glossary+Rerank`，`Hit@5` 从 `60%` 升至 `90%`、`MRR@10` 从 `0.323` 升至 `0.900`、9/9 召回题全中 Top-1，子 Span 精准归因本地 CPU 重排占 97.8% 延迟；待提交 P1-S4 Commit）
+- **最新已完成微切片**：`P2-S1`（完成 Prompt Cache 全链路前缀稳定性审计，修复 `dispatcher.py` 按工具名排序锁死确定性、`trace.py` 补充 `prompt_cache_hit_tokens` 兜底；亲手编写 `my_eval/eval_cache.py` 跑通 4 轮连续追问，实测整体缓存命中率 **`85.5%` → `87.7%`**、第 4 轮单步达 **`99.2%`**、精确印证 64-token 块级对齐，成本从 `¥0.2083` 降至 `¥0.0562` 节省 **`73.0%`**，同时暴露出 4 轮输入膨胀至 `26.7k` tokens 与 `User TTFT (21.8s)` vs `LLM TTFT (3.7s)` 鸿沟；待提交 P2-S1 Commit）
 
 ---
 
-## 🛠️ 下一晚任务卡详情（P2-S1）
+## 🛠️ 下一晚任务卡详情（P2-S2）
 
-Phase 1 混合检索与精排已收官。进入 **Phase 2（上下文工程与 Prompt Caching 优化）**，第一晚先建立“缓存与前缀”的可观测基线，再动刀做上下文折叠：
+基于 P2-S1 拿到的多轮基线（4 轮即膨胀到 `26.7k` tokens），下一晚改造 `backend/conversation/projection.py` 实现**按引用价值分级的旧 `ToolMessage` 折叠（Observation Masking）**，并在设计上正面权衡「省 Token vs 保 Prompt Cache」：
 
 1. **核心开发目标**：
-   - **审计前缀稳定性**：逐行检查 `backend/llm/prompts.py`、`backend/agent/projection.py`、`backend/agent/loop.py`、`backend/tool/dispatcher.py` 中发给 LLM 的 `system prompt`、`tools` JSON Schema 与历史 `messages` 顺序——确认是否存在动态时间戳、无序 `dict/set`、每轮变动的内容破坏 KV Cache 前缀命中；
-   - **升级 `my_eval/eval.py` 观测多轮 Cache 命中率**：设计一组 **3~4 轮同会话连续追问**（复用同一 `conversation_id`），在评测报告中新增 **`cache_hit_rate`（`cached_tokens / input_tokens`）**、逐轮 `input_tokens` 增长曲线，以及按厂商单价估算的**真实成本与节省比例**；
-   - 若审计发现破坏前缀缓存的隐患（如非确定性序列化或动态前缀），当晚一并修复并跑出修复前后对比数据。
+   - **识别“被引用过的证据”**：从历史 `AssistantMessage.content` 中用正则提取已引用的 `[doc_id#seq]`（或 `[boss_db:...]`）标记，区分哪些旧 `ToolMessage` 含有被答案引用过的关键片段、哪些是未被引用的旧大块检索输出；
+   - **单行存根折叠（保配对不断裂）**：在 `projection.py` 中，**最新一轮（当前轮）的所有 `ToolMessage` 原样保留**；对更早历史轮次中超长且未被后续回答引用的 `ToolMessage`，折叠为极简单行存根（如 `[已折叠的历史工具输出: doc_id=... 等共 N 字符，如需原文请重新检索]`），**严格保留该 `ToolMessage` 及其 `tool_call_id`**，绝不破坏 `assistant.tool_calls` ↔ `ToolMessage` 的协议配对；
+   - **单测 + Cache 影响思考**：在 `tests/` 中编写离线单测验证配对完整性、引用保留逻辑与折叠后字符缩减，并思考“每轮立即折叠 vs 高水位触发折叠”对 Prompt Cache 的影响（留待 P2-S3 实测验证）。
 2. **本切片验收闭环**：
-   - [ ] 完成系统提示词、工具 Schema 与消息序列的 Prompt Cache 前缀稳定性审计
-   - [ ] 在 `my_eval` 中跑通多轮连续追问并输出 `cached_tokens` 命中率与成本折算基线表
-   - [ ] AI 完成 Code Review 与数据解读
-   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：LLM KV Cache / Prompt Caching 前缀匹配底层原理与什么操作会导致全量 Cache 失效、工具定义/动态变量放前缀还是放后缀的工程规范）
-   - [ ] 提交 Commit 并推进至 `P2-S2`（`projection.py` 未引用旧 `ToolMessage` 单行存根折叠）
+   - [ ] 在 `backend/conversation/projection.py` 实现未引用历史 `ToolMessage` 单行存根折叠（可配置开关，方便 P2-S3 做 A/B 消融）
+   - [ ] 编写离线单测验证 `tool_call_id` 严格配对、最新轮不折叠、被引用旧工具保留、未引用大输出成功折叠
+   - [ ] AI 完成 Code Review 与测试验证
+   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：Observation Masking vs 摘要压缩的取舍、折叠后模型“以为自己看过但细节丢了”如何防幻觉）
+   - [ ] 提交 Commit 并推进至 `P2-S3`（6–8 轮长对话压测 Token 降幅与构造“过度压缩丢细节”反例）
 
 ---
 
@@ -45,8 +45,8 @@ Phase 1 混合检索与精排已收官。进入 **Phase 2（上下文工程与 P
 - [x] **P1-S4**：构造 10 道黑话/跨语言查询题，跑出 `BM25` vs `Vector` vs `Hybrid+黑话+Rerank` 量化消融表
 
 ### Phase 2：上下文工程与 Prompt Caching 优化（第 6–7 周）
-- [ ] **P2-S1**：在 `my_eval.py` 中接入 `cached_tokens` 命中率观测并审计前缀稳定性 *(下一晚)*
-- [ ] **P2-S2**：改造 `projection.py` 实现未引用历史 `ToolMessage` 单行存根折叠（保 `tool_call_id` 配对）
+- [x] **P2-S1**：在 `my_eval.py` 中接入 `cached_tokens` 命中率观测并审计前缀稳定性
+- [ ] **P2-S2**：改造 `projection.py` 实现未引用历史 `ToolMessage` 单行存根折叠（保 `tool_call_id` 配对） *(下一晚)*
 - [ ] **P2-S3**：6–8 轮长对话压测 Token 降幅并构造一例“过度压缩丢细节”反例
 
 ### Phase 3：确定性计算协同与 StateGraph / LangGraph 编排（第 8–10 周）
@@ -92,3 +92,5 @@ Phase 1 混合检索与精排已收官。进入 **Phase 2（上下文工程与 P
   - **面试复盘**：准确答出 Cross-Encoder 词级交互优势、动态长度/候选池折中、切换云端 GPU API 加速，以及**阈值过高在 Agent 循环中引发“证据不足→触发更多检索轮次”负反馈**的精彩洞察；**需强化点**：① 严防概念混淆——Pointwise Cross-Encoder 是逐对 `[CLS] q [SEP] d_i [SEP]` 独立打分，不存在“全库放一起稀释注意力”，不能跑全库的根本原因是**无法离线预计算文档向量 + 每次查询需跑 `O(N)` 次 Transformer 前向推理**（5066 条 ≈ 17 分钟）；② 记住自注意力延迟公式 **`O(N·L²)`**（截短单段长度 $L$ 比减候选数 $N$ 省得更快）；③ 区分“阈值截断省的是**下游 LLM 的输入 Token 与噪声**，不省 Reranker 本身耗时”，且不同查询/跨语言分数标定漂移大，工程上要用**相对断崖截断 + 保底 `min_keep` + 保守绝对下限**组合，避免一刀切。
 - **P1-S4（2026-12-28）**：亲手编写离线消融脚本 `my_eval/eval_retrieval.py`（复用 `EvalCase` + `override_settings` 上下文管理器 + `bind_trace` 采集子 Span 耗时），基于 10 道覆盖黑话/跨语言/精确术语/高频词多噪声的真实片段级评测集跑出 4 组消融报告（`my_eval/eval_result/retrieval_result_2026-12-28_152848.md`）：`BM25`（Hit@5 `60%`, MRR@10 `0.323`, `13.5ms`）→ `Vector`（Hit@5 `50%`, MRR@10 `0.383`, `58.3ms`）→ `Hybrid+Glossary`（Hit@5 `90%`, MRR@10 `0.770`, `35.0ms`）→ `Hybrid+Glossary+Rerank`（Hit@5 `90%`, MRR@10 `0.900`, 9/9 召回题全中 Top-1, `10388ms` 其中 `rerank` 占 `97.8%`）。编码中排查修复了漏加 `@dataclass`、`k.lower` 漏括号、外层 `span` 被循环变量覆写、`expected_doc_ids` 误写成 `expected_chunk_ids` 导致全 `0%`、未截断 `[:10]` 导致 MRR@10 口径不一致及 Warmup 预热等典型坑。
   - **面试复盘**：准确抓住 `rerank` 占 97.8% 延迟并提出切换云端 GPU API 方案，简历 STAR 初稿核心量化数据完整；**需强化点**：① 区分检索层指标与端到端指标——多跳/多相关文档场景下 **`MRR@10` 的盲区是只看首个命中排名、完全忽略第 2/3 个必看片段是否召回**，工业界应改用 **Recall@K（多片段完整召回率）+ NDCG@K（位置折损 + 多级相关性）**；② 排查 Bad Case 不可仅凭 Top-10 结果推测，因粗排送入 Reranker 的是 Top-20，必须**逐级打点漏斗排查**（Query 扩展词 → BM25/Vector Top-40 → RRF Top-20 → Rerank 原始分与截断长度）；③ 延迟优化除换 GPU API 外，还要配合**算法/系统层组合拳**（按 `O(N·L²)` 缩减 `rerank_top_n` / `rerank_max_chars`、置信度门控自适应跳重排、双路检索并行、高频缓存）；④ **严防简历致命拼写错误**：是 **`MRR@10`**（Mean Reciprocal Rank），千万不要写成 `MMR@10`（Maximal Marginal Relevance）。
+- **P2-S1（2026-12-29）**：完成 `SYSTEM_PROMPT`、`ToolDispatcher`、`_finalize`、`projection.py` 与 `apply_usage` 5 处前缀稳定性审计，修复 `dispatcher.py` 按工具名排序锁死确定性、`trace.py` 补充 `prompt_cache_hit_tokens` 兜底；亲手编写多轮缓存评测脚本 `my_eval/eval_cache.py` 跑通 4 轮连续追问，实测整体缓存命中率 **`85.5%` → `87.7%`**（T4-S2 单步达 **`99.2%`**，精确印证 64-token 块级前缀对齐），4 轮总成本从 `¥0.2083` 降至 `¥0.0562`（**节省 `73.0%`**），并主动区分了 `User TTFT (21.8s)` 与 `LLM Span TTFT (3.7s)`。编码中排查修复了 `user_ttf_ms` 双条件反转、`except` 返回类型不匹配、对 `dict` span 误用 `getattr`、`list.sort` 漏 `key=`、节省率分母误用现价、字符串列表漏逗号隐式拼接等典型坑。
+  - **面试复盘**：准确用业务直觉讲清前缀因果依赖、结合自身代码举出 3 类真实 Cache 失效点（工具顺序、收口去 tools、滑窗丢头），并能用实测数据估算每轮改旧消息的缓存损失；**需强化点**：① 底层原理用 **Causal Self-Attention（单向因果注意力）+ 位置编码（RoPE）** 精准表述——第 $k$ 位改动会导致其后所有层 $K/V$ 张量整体漂移，无法片段式复用；② 动态内容排布要区分 **三层缓存层级**：`L1 全局静态（tools + 通用 system，跨用户共享）→ L2 会话静态（用户画像放 system 末尾或首条消息，避免破坏 L1 跨用户共享）→ L3 轮次动态（历史/检索结果/时间 Append-only 放末尾，时间可按需截断到日期粒度）`；③ 明确“省 Token vs 保 Cache”的账本与工业界 **高水位批量折叠（Watermark Compaction）** 策略——缓存价仅 1/50 时，每轮微调折叠导致的全量 Miss 反而更贵，平时应严格 Append-only，触碰高水位再一次性批量压缩。

@@ -103,6 +103,10 @@ def apply_usage(span: LLMSpan | None, usage: Any) -> None:
         cached = getattr(details, "cached_tokens", None)
         if cached is not None:
             span.cached_tokens = cached
+    if span.cached_tokens is None:
+        cached = getattr(usage, "prompt_cache_hit_tokens", None)
+        if cached is not None:
+            span.cached_tokens = cached
 
 
 @dataclass

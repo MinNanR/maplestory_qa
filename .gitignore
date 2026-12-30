@@ -14,3 +14,4 @@
 /bench_out/
 /.eval_traces/
 /.cache/
+/knowledge_ext/

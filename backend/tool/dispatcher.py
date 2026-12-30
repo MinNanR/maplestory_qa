@@ -186,7 +186,7 @@ class ToolDispatcher:
                     "parameters": tool.parameter_schema,
                 },
             }
-            for tool in self._tools.values()
+            for tool in sorted(self._tools.values(), key=lambda t: t.name)
         ]
 
 
