@@ -25,6 +25,7 @@ class EvalCacheTurnResult:
     e2e_ms: float | None = None  # 延迟
     user_ttft_ms: float | None = None  # 用户首字延迟
     error: str | None = None
+    answer: str | None = None  # 本轮最终回复
 
 
 SCENARIOS: dict[str, list[str]] = {

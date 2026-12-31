@@ -6,27 +6,28 @@
 
 ## 📍 当前状态快照
 
-- **当前所处阶段**：`Phase 2：上下文工程与 Prompt Caching 优化`
-- **当前微切片**：**`P2-S3：6–8 轮长对话压测 Token 降幅并构造一例“过度压缩丢细节”反例`**（状态：`⏳ 待开工`）
+- **当前所处阶段**：`Phase 3：确定性计算协同与 StateGraph / LangGraph 编排`
+- **当前微切片**：**`P3-S1：新增冒险岛确定性计算工具（无视防御 IED 折算 / 星之力期望花费计算）`**（状态：`⏳ 待开工`）
 - **预计耗时**：1 晚（1.5~2 小时）
-- **最新已完成微切片**：`P2-S2`（改造 `backend/conversation/projection.py` 实现按引用价值分级的历史 `ToolMessage` 单行存根折叠，通过正则集合求交集精准识别 `[doc_id#seq]` 与 `[boss_db:...]` 引用、采用 `model_copy` 保障原始 transcript 不可变、`sorted()` 锁死存根确定性并在 `fits()` 预算判定前折叠；透传 `config.py` / `manager.py` 配置开关，新增 `tests/test_projection_folding.py` 5/5 全绿；待提交 P2-S2 Commit）
+- **最新已完成微切片**：`P2-S3`（**Phase 2 收官！** 亲手编写 `my_eval/eval_folding.py` 跑通 7 轮主题漂移长对话 `theme-drift` 与 5 轮反例 `fold_keep_recent_groups` 的 `fold=False` vs `fold=True` 量化 A/B 压测，产出 `my_eval/eval_result/folding_result_2026-12-31_145425.md`，实测证实“每轮滑动折叠”总 Input 降 18.1% 但 Uncached 反涨 13.5%、T3–T7 轮轮成本反涨 +2.8%~+22.2%，并在反例 T4 抓到漏答 `Immortal Flame`/`Erda Nova`/`诅咒第3层` 与证据边界放松的真实退化；待提交 P2-S3 Commit）
 
 ---
 
-## 🛠️ 下一晚任务卡详情（P2-S3）
+## 🛠️ 下一晚任务卡详情（P3-S1）
 
-基于 P2-S1 的多轮缓存评测基线与 P2-S2 实现的 `projection.py` 观测折叠，下一晚进行 **6–8 轮真实长对话 A/B 压测**，用实测数据正面回答「省 Token vs 保 Prompt Cache」的工程权衡，并定位压缩边界：
+正式进入 **Phase 3（神经符号协同与状态图编排）**！第一晚聚焦“把 LLM 不擅长的多乘区/概率期望计算卸载给确定性代码工具”，根治冒险岛数值类问答的心算幻觉：
 
 1. **核心开发目标**：
-   - **6–8 轮长对话 A/B 压测**：基于 `my_eval/eval_cache.py` 扩展（或新建 `my_eval/eval_context_folding.py`），设计一组 6–8 轮包含主题切换与跨轮追问的真实多轮对话，分别在 `fold_old_tool_messages=False`（纯 Append-only 基线）与 `fold_old_tool_messages=True`（每轮立即折叠）下跑通；
-   - **核心量化对比表**：输出两组的 **总 Input Tokens、每轮 Input 增长曲线、Prompt Cache 命中率、总费用（¥）、端到端耗时、以及回答准确率**，亲眼验证“每轮折叠破坏缓存前缀 vs 压低 Token 体积”的真实盈亏拐点；
-   - **构造一例“过度压缩丢细节”反例**：故意设计一个“第 1 轮工具里返回了某关键细节但第 1 轮回答没引用 → 中间轮次被折叠 → 后续轮次追问该细节”的场景，观察并记录模型行为（是否主动重查 vs 凭印象编造幻觉），写进评测报告作为架构边界案例。
+   - **设计并实现 2 个强类型确定性计算工具**（新建 `backend/tool/tools_impl/calculator.py` 并注册到 `ToolDispatcher`，复用 Phase 0 的 Pydantic 强类型参数校验与自愈机制）：
+     1. **无视防御（IED）乘算与对 BOSS 实际伤害倍率折算器**（`calculate_ied`）：支持传入多条 IED 来源列表（如 `[30, 30, 40]`，乘算公式 $1 - \prod(1 - r_i)$）+ 目标 BOSS 防御率（如 300% / 380%，可与 `boss_db` 联动）+ 可选“新增一条 X% IED 后的最终伤害提升百分比”边际收益计算；
+     2. **星之力（Star Force）强化期望花费 / 损毁概率计算器**（`calculate_starforce` 或等价高价值公式工具，如 AUT/SAC 增伤倍率计算）：用确定性数学/马尔可夫链或精确递推公式计算期望金币与平均炸星次数（禁止模型心算）；
+   - **工具返回结构化推理依据**：返回 `text`（含公式代入过程与最终结果，方便模型直接引用不二次心算）与 `structured`（原始数值），并在 `tests/test_calculator_tools.py` 中编写边界单测（如 IED > 100%、空列表、BOSS 防御 380% 导致伤害归零等）。
 2. **本切片验收闭环**：
-   - [ ] 跑通 6–8 轮长对话 `fold=False` vs `fold=True` 量化 A/B 对比报告（含 Token 降幅、Cache 命中率与真实账单对比）
-   - [ ] 成功复现并记录 1 例“过度压缩丢细节”反例（附 trace/输出分析）
-   - [ ] AI 完成 Code Review 与数据结论审视
-   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：何时从“每轮折叠”升级为“高水位批量折叠”、生产环境如何监控上下文压缩导致的准确率退化）
-   - [ ] 提交 Commit，**Phase 2 正式收官**并推进至 `Phase 3 / P3-S1`（冒险岛确定性计算工具：IED / 星之力）
+   - [ ] 实现并注册至少 2 个冒险岛确定性计算工具（`calculate_ied` + 星之力/AUT 计算器），接入 Pydantic 参数校验
+   - [ ] 通过 `tests/test_calculator_tools.py` 单元测试 + 真实端到端问答冒烟（验证模型调用计算器而非心算）
+   - [ ] AI 完成 Code Review
+   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：神经符号协同的边界划分、如何防止 LLM 拿到确定性工具结果后仍“二次心算/篡改数字”）
+   - [ ] 提交 Commit 并推进至 `P3-S2`（拆解 90 行巨型 System Prompt，手写极简 `StateGraph` + `Router` 分流）
 
 ---
 
@@ -47,10 +48,10 @@
 ### Phase 2：上下文工程与 Prompt Caching 优化（第 6–7 周）
 - [x] **P2-S1**：在 `my_eval.py` 中接入 `cached_tokens` 命中率观测并审计前缀稳定性
 - [x] **P2-S2**：改造 `projection.py` 实现未引用历史 `ToolMessage` 单行存根折叠（保 `tool_call_id` 配对）
-- [ ] **P2-S3**：6–8 轮长对话压测 Token 降幅并构造一例“过度压缩丢细节”反例 *(下一晚)*
+- [x] **P2-S3**：6–8 轮长对话压测 Token 降幅并构造一例“过度压缩丢细节”反例
 
 ### Phase 3：确定性计算协同与 StateGraph / LangGraph 编排（第 8–10 周）
-- [ ] **P3-S1**：新增冒险岛确定性计算工具（无视防御 IED 折算 / 星之力期望花费计算）
+- [ ] **P3-S1**：新增冒险岛确定性计算工具（无视防御 IED 折算 / 星之力期望花费计算） *(下一晚)*
 - [ ] **P3-S2**：拆解 90 行巨型 System Prompt，手写 100 行极简 `StateGraph` + `Router` 分流  
 - [ ] **P3-S3**：在手写 `StateGraph` 上跑通复杂对比题的 `Planner -> Executor -> Verifier`
 - [ ] **P3-S4**：使用 `langgraph` 框架重写状态图，对标工业级 `State` 与 `Reducer` 机制
@@ -96,3 +97,5 @@
   - **面试复盘**：准确用业务直觉讲清前缀因果依赖、结合自身代码举出 3 类真实 Cache 失效点（工具顺序、收口去 tools、滑窗丢头），并能用实测数据估算每轮改旧消息的缓存损失；**需强化点**：① 底层原理用 **Causal Self-Attention（单向因果注意力）+ 位置编码（RoPE）** 精准表述——第 $k$ 位改动会导致其后所有层 $K/V$ 张量整体漂移，无法片段式复用；② 动态内容排布要区分 **三层缓存层级**：`L1 全局静态（tools + 通用 system，跨用户共享）→ L2 会话静态（用户画像放 system 末尾或首条消息，避免破坏 L1 跨用户共享）→ L3 轮次动态（历史/检索结果/时间 Append-only 放末尾，时间可按需截断到日期粒度）`；③ 明确“省 Token vs 保 Cache”的账本与工业界 **高水位批量折叠（Watermark Compaction）** 策略——缓存价仅 1/50 时，每轮微调折叠导致的全量 Miss 反而更贵，平时应严格 Append-only，触碰高水位再一次性批量压缩。
 - **P2-S2（2026-12-30）**：在 `backend/conversation/projection.py` 实现按引用价值分级的历史 `ToolMessage` 单行存根折叠（正则提取 `[doc_id#seq]` / `[boss_db:...]` 集合求交集防前缀误匹配、`model_copy` 保障原始 transcript 不可变、`sorted()` 锁死存根确定性、折叠置于 `fits()` 预算判定前），透传 `config.py`/`manager.py` 配置开关，并编写离线单测 `tests/test_projection_folding.py`（5/5 全绿）。编码中排查修复了 `list & set` `TypeError`、`and`/`or` 判定写反、闭包漏传 `policy`、`fold_old_tool_messages` 开关漏判及单测参数解包等典型坑。
   - **面试复盘**：准确对比 Observation Masking（保链路、无损引用、零额外摘要开销）与 LLM 摘要压缩（有损失真风险 + 额外成本）并给出阈值分层触发思路；第 2 题提出的 **“投影层记录激活文档 + 后置引用核验 + 从不可变原始 transcript 按需解冻（Unfold）重答”** 极具架构亮点；**需强化点**：① 分层触发结合 Prompt Cache 细化为 **三层水位**：`L0 Append-only（<50% 吃满缓存）→ L1 批量 Observation Masking（50%~70% 零成本卸冗余）→ L2 结构化模板 LLM Compaction（>75% 按固定槽位压缩防丢数值）`；② 防幻觉除拦截“假引用”外，还需防“**不标引用的静默偷跑**”（存根只留元数据不留半截正文 + 提供 `O(1)` 按 `chunk_id`/`tool_call_id` 展开原文的轻量工具 + 数值出处校验），且系统层解冻重答必须设 `1~2` 次最大重试熔断防死循环。
+- **P2-S3（2026-12-31｜Phase 2 收官）**：亲手编写 `my_eval/eval_folding.py` 跑通 7 轮主题漂移长对话 `theme-drift` 与 5 轮反例 `fold_keep_recent_groups` 的 `fold=False` vs `fold=True` 量化 A/B 压测（报告 `my_eval/eval_result/folding_result_2026-12-31_145425.md`）：实测 `theme-drift` 总 Input 降 `18.1%`（`663k → 543k`），但 Uncached Input 反涨 `+13.5%`（`45.2k → 51.3k`），T3–T7 折叠生效后轮轮成本反涨 `+2.8% ~ +22.2%` 且工具重查增加；反例 T4 抓到 Fold 组漏答 `Immortal Flame`、`Erda Nova` 绑定推迟与 `诅咒第3层` 且证据边界放松。编码中排查修复了 `dataclasses.replace` 漏接返回值、`"KIND_TOOL"` 字符串字面量、`ZeroDivisionError` 除零、Δ 方向与格式错位、漏 `lines.append`、Markdown 表格塞多行长文本撑炸等典型坑。
+  - **面试复盘**：准确抓住“总 Input 降但 Uncached 涨”与“工具调用次数上升”两个核心线上预警信号，并记住存根文本确定性要求；**需强化点**：① 区分“**多层策略（存根 vs 摘要）**”与“**同一层内部的高低双水位滞回（Hysteresis，如 70% 触发一次性批量压回 40%）**”——单阈值压回 49% 会导致每轮抖动（Thrashing）持续击穿缓存；② 保缓存不能只靠存根文本确定性，核心是要在 Session 状态里**持久化折叠水位线（`compaction_cursor`）**，两次批量折叠之间严禁新增折叠，确保前缀严格 Append-only；③ 线上监控补充**重复工具调用率（Re-fetch Rate）、无引用断言率与用户纠正率**；离线控制变量评测严禁靠“把文档缩短成单 chunk”（会破坏真实长上下文压力），工业界标配是 **Frozen Prefix Replay（冻结同一份 T1–T3 历史 transcript，仅对 T4 做 `fold=False/True` 严格单变量回放）+ `temperature=0` 多次均值 + 事实清单召回核验**。
