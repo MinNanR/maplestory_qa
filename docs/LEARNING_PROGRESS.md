@@ -7,26 +7,26 @@
 ## 📍 当前状态快照
 
 - **当前所处阶段**：`Phase 2：上下文工程与 Prompt Caching 优化`
-- **当前微切片**：**`P2-S2：改造 projection.py 实现未引用历史 ToolMessage 单行存根折叠（保 tool_call_id 配对）`**（状态：`⏳ 待开工`）
+- **当前微切片**：**`P2-S3：6–8 轮长对话压测 Token 降幅并构造一例“过度压缩丢细节”反例`**（状态：`⏳ 待开工`）
 - **预计耗时**：1 晚（1.5~2 小时）
-- **最新已完成微切片**：`P2-S1`（完成 Prompt Cache 全链路前缀稳定性审计，修复 `dispatcher.py` 按工具名排序锁死确定性、`trace.py` 补充 `prompt_cache_hit_tokens` 兜底；亲手编写 `my_eval/eval_cache.py` 跑通 4 轮连续追问，实测整体缓存命中率 **`85.5%` → `87.7%`**、第 4 轮单步达 **`99.2%`**、精确印证 64-token 块级对齐，成本从 `¥0.2083` 降至 `¥0.0562` 节省 **`73.0%`**，同时暴露出 4 轮输入膨胀至 `26.7k` tokens 与 `User TTFT (21.8s)` vs `LLM TTFT (3.7s)` 鸿沟；待提交 P2-S1 Commit）
+- **最新已完成微切片**：`P2-S2`（改造 `backend/conversation/projection.py` 实现按引用价值分级的历史 `ToolMessage` 单行存根折叠，通过正则集合求交集精准识别 `[doc_id#seq]` 与 `[boss_db:...]` 引用、采用 `model_copy` 保障原始 transcript 不可变、`sorted()` 锁死存根确定性并在 `fits()` 预算判定前折叠；透传 `config.py` / `manager.py` 配置开关，新增 `tests/test_projection_folding.py` 5/5 全绿；待提交 P2-S2 Commit）
 
 ---
 
-## 🛠️ 下一晚任务卡详情（P2-S2）
+## 🛠️ 下一晚任务卡详情（P2-S3）
 
-基于 P2-S1 拿到的多轮基线（4 轮即膨胀到 `26.7k` tokens），下一晚改造 `backend/conversation/projection.py` 实现**按引用价值分级的旧 `ToolMessage` 折叠（Observation Masking）**，并在设计上正面权衡「省 Token vs 保 Prompt Cache」：
+基于 P2-S1 的多轮缓存评测基线与 P2-S2 实现的 `projection.py` 观测折叠，下一晚进行 **6–8 轮真实长对话 A/B 压测**，用实测数据正面回答「省 Token vs 保 Prompt Cache」的工程权衡，并定位压缩边界：
 
 1. **核心开发目标**：
-   - **识别“被引用过的证据”**：从历史 `AssistantMessage.content` 中用正则提取已引用的 `[doc_id#seq]`（或 `[boss_db:...]`）标记，区分哪些旧 `ToolMessage` 含有被答案引用过的关键片段、哪些是未被引用的旧大块检索输出；
-   - **单行存根折叠（保配对不断裂）**：在 `projection.py` 中，**最新一轮（当前轮）的所有 `ToolMessage` 原样保留**；对更早历史轮次中超长且未被后续回答引用的 `ToolMessage`，折叠为极简单行存根（如 `[已折叠的历史工具输出: doc_id=... 等共 N 字符，如需原文请重新检索]`），**严格保留该 `ToolMessage` 及其 `tool_call_id`**，绝不破坏 `assistant.tool_calls` ↔ `ToolMessage` 的协议配对；
-   - **单测 + Cache 影响思考**：在 `tests/` 中编写离线单测验证配对完整性、引用保留逻辑与折叠后字符缩减，并思考“每轮立即折叠 vs 高水位触发折叠”对 Prompt Cache 的影响（留待 P2-S3 实测验证）。
+   - **6–8 轮长对话 A/B 压测**：基于 `my_eval/eval_cache.py` 扩展（或新建 `my_eval/eval_context_folding.py`），设计一组 6–8 轮包含主题切换与跨轮追问的真实多轮对话，分别在 `fold_old_tool_messages=False`（纯 Append-only 基线）与 `fold_old_tool_messages=True`（每轮立即折叠）下跑通；
+   - **核心量化对比表**：输出两组的 **总 Input Tokens、每轮 Input 增长曲线、Prompt Cache 命中率、总费用（¥）、端到端耗时、以及回答准确率**，亲眼验证“每轮折叠破坏缓存前缀 vs 压低 Token 体积”的真实盈亏拐点；
+   - **构造一例“过度压缩丢细节”反例**：故意设计一个“第 1 轮工具里返回了某关键细节但第 1 轮回答没引用 → 中间轮次被折叠 → 后续轮次追问该细节”的场景，观察并记录模型行为（是否主动重查 vs 凭印象编造幻觉），写进评测报告作为架构边界案例。
 2. **本切片验收闭环**：
-   - [ ] 在 `backend/conversation/projection.py` 实现未引用历史 `ToolMessage` 单行存根折叠（可配置开关，方便 P2-S3 做 A/B 消融）
-   - [ ] 编写离线单测验证 `tool_call_id` 严格配对、最新轮不折叠、被引用旧工具保留、未引用大输出成功折叠
-   - [ ] AI 完成 Code Review 与测试验证
-   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：Observation Masking vs 摘要压缩的取舍、折叠后模型“以为自己看过但细节丢了”如何防幻觉）
-   - [ ] 提交 Commit 并推进至 `P2-S3`（6–8 轮长对话压测 Token 降幅与构造“过度压缩丢细节”反例）
+   - [ ] 跑通 6–8 轮长对话 `fold=False` vs `fold=True` 量化 A/B 对比报告（含 Token 降幅、Cache 命中率与真实账单对比）
+   - [ ] 成功复现并记录 1 例“过度压缩丢细节”反例（附 trace/输出分析）
+   - [ ] AI 完成 Code Review 与数据结论审视
+   - [ ] 完成本切片 **2 道面试官深挖追问**（主题：何时从“每轮折叠”升级为“高水位批量折叠”、生产环境如何监控上下文压缩导致的准确率退化）
+   - [ ] 提交 Commit，**Phase 2 正式收官**并推进至 `Phase 3 / P3-S1`（冒险岛确定性计算工具：IED / 星之力）
 
 ---
 
@@ -46,12 +46,12 @@
 
 ### Phase 2：上下文工程与 Prompt Caching 优化（第 6–7 周）
 - [x] **P2-S1**：在 `my_eval.py` 中接入 `cached_tokens` 命中率观测并审计前缀稳定性
-- [ ] **P2-S2**：改造 `projection.py` 实现未引用历史 `ToolMessage` 单行存根折叠（保 `tool_call_id` 配对） *(下一晚)*
-- [ ] **P2-S3**：6–8 轮长对话压测 Token 降幅并构造一例“过度压缩丢细节”反例
+- [x] **P2-S2**：改造 `projection.py` 实现未引用历史 `ToolMessage` 单行存根折叠（保 `tool_call_id` 配对）
+- [ ] **P2-S3**：6–8 轮长对话压测 Token 降幅并构造一例“过度压缩丢细节”反例 *(下一晚)*
 
 ### Phase 3：确定性计算协同与 StateGraph / LangGraph 编排（第 8–10 周）
 - [ ] **P3-S1**：新增冒险岛确定性计算工具（无视防御 IED 折算 / 星之力期望花费计算）
-- [ ] **P3-S2**：拆解 90 行巨型 System Prompt，手写 100 行极简 `StateGraph` + `Router` 分流
+- [ ] **P3-S2**：拆解 90 行巨型 System Prompt，手写 100 行极简 `StateGraph` + `Router` 分流  
 - [ ] **P3-S3**：在手写 `StateGraph` 上跑通复杂对比题的 `Planner -> Executor -> Verifier`
 - [ ] **P3-S4**：使用 `langgraph` 框架重写状态图，对标工业级 `State` 与 `Reducer` 机制
 
@@ -94,3 +94,5 @@
   - **面试复盘**：准确抓住 `rerank` 占 97.8% 延迟并提出切换云端 GPU API 方案，简历 STAR 初稿核心量化数据完整；**需强化点**：① 区分检索层指标与端到端指标——多跳/多相关文档场景下 **`MRR@10` 的盲区是只看首个命中排名、完全忽略第 2/3 个必看片段是否召回**，工业界应改用 **Recall@K（多片段完整召回率）+ NDCG@K（位置折损 + 多级相关性）**；② 排查 Bad Case 不可仅凭 Top-10 结果推测，因粗排送入 Reranker 的是 Top-20，必须**逐级打点漏斗排查**（Query 扩展词 → BM25/Vector Top-40 → RRF Top-20 → Rerank 原始分与截断长度）；③ 延迟优化除换 GPU API 外，还要配合**算法/系统层组合拳**（按 `O(N·L²)` 缩减 `rerank_top_n` / `rerank_max_chars`、置信度门控自适应跳重排、双路检索并行、高频缓存）；④ **严防简历致命拼写错误**：是 **`MRR@10`**（Mean Reciprocal Rank），千万不要写成 `MMR@10`（Maximal Marginal Relevance）。
 - **P2-S1（2026-12-29）**：完成 `SYSTEM_PROMPT`、`ToolDispatcher`、`_finalize`、`projection.py` 与 `apply_usage` 5 处前缀稳定性审计，修复 `dispatcher.py` 按工具名排序锁死确定性、`trace.py` 补充 `prompt_cache_hit_tokens` 兜底；亲手编写多轮缓存评测脚本 `my_eval/eval_cache.py` 跑通 4 轮连续追问，实测整体缓存命中率 **`85.5%` → `87.7%`**（T4-S2 单步达 **`99.2%`**，精确印证 64-token 块级前缀对齐），4 轮总成本从 `¥0.2083` 降至 `¥0.0562`（**节省 `73.0%`**），并主动区分了 `User TTFT (21.8s)` 与 `LLM Span TTFT (3.7s)`。编码中排查修复了 `user_ttf_ms` 双条件反转、`except` 返回类型不匹配、对 `dict` span 误用 `getattr`、`list.sort` 漏 `key=`、节省率分母误用现价、字符串列表漏逗号隐式拼接等典型坑。
   - **面试复盘**：准确用业务直觉讲清前缀因果依赖、结合自身代码举出 3 类真实 Cache 失效点（工具顺序、收口去 tools、滑窗丢头），并能用实测数据估算每轮改旧消息的缓存损失；**需强化点**：① 底层原理用 **Causal Self-Attention（单向因果注意力）+ 位置编码（RoPE）** 精准表述——第 $k$ 位改动会导致其后所有层 $K/V$ 张量整体漂移，无法片段式复用；② 动态内容排布要区分 **三层缓存层级**：`L1 全局静态（tools + 通用 system，跨用户共享）→ L2 会话静态（用户画像放 system 末尾或首条消息，避免破坏 L1 跨用户共享）→ L3 轮次动态（历史/检索结果/时间 Append-only 放末尾，时间可按需截断到日期粒度）`；③ 明确“省 Token vs 保 Cache”的账本与工业界 **高水位批量折叠（Watermark Compaction）** 策略——缓存价仅 1/50 时，每轮微调折叠导致的全量 Miss 反而更贵，平时应严格 Append-only，触碰高水位再一次性批量压缩。
+- **P2-S2（2026-12-30）**：在 `backend/conversation/projection.py` 实现按引用价值分级的历史 `ToolMessage` 单行存根折叠（正则提取 `[doc_id#seq]` / `[boss_db:...]` 集合求交集防前缀误匹配、`model_copy` 保障原始 transcript 不可变、`sorted()` 锁死存根确定性、折叠置于 `fits()` 预算判定前），透传 `config.py`/`manager.py` 配置开关，并编写离线单测 `tests/test_projection_folding.py`（5/5 全绿）。编码中排查修复了 `list & set` `TypeError`、`and`/`or` 判定写反、闭包漏传 `policy`、`fold_old_tool_messages` 开关漏判及单测参数解包等典型坑。
+  - **面试复盘**：准确对比 Observation Masking（保链路、无损引用、零额外摘要开销）与 LLM 摘要压缩（有损失真风险 + 额外成本）并给出阈值分层触发思路；第 2 题提出的 **“投影层记录激活文档 + 后置引用核验 + 从不可变原始 transcript 按需解冻（Unfold）重答”** 极具架构亮点；**需强化点**：① 分层触发结合 Prompt Cache 细化为 **三层水位**：`L0 Append-only（<50% 吃满缓存）→ L1 批量 Observation Masking（50%~70% 零成本卸冗余）→ L2 结构化模板 LLM Compaction（>75% 按固定槽位压缩防丢数值）`；② 防幻觉除拦截“假引用”外，还需防“**不标引用的静默偷跑**”（存根只留元数据不留半截正文 + 提供 `O(1)` 按 `chunk_id`/`tool_call_id` 展开原文的轻量工具 + 数值出处校验），且系统层解冻重答必须设 `1~2` 次最大重试熔断防死循环。

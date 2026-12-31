@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     max_wall_s: int = 180  # 有效工具时间 = max_wall_s − 15（收口保留）
     tool_timeout_s: int = 20
     answer_turns_projection: int = 6
+    fold_old_tool_messages: bool = True #折叠开关
+    fold_tool_min_chars: int = 500 #低于改长度的工具不折叠
+    fold_keep_recent_groups: int = 1 #最近几组完全不折叠
 
     # 知识库检索与注入相关配置
     knowledge_dir: str = "knowledge"  # 知识库根目录（相对仓库根）

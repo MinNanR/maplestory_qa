@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import re
 
 from backend.models import AssistantMessage, ChatMessage, ToolMessage, UserMessage
 
@@ -8,6 +9,9 @@ class HistoryPolicy:
     answer_turns: int = 6  # 完整保留的最近轮数
     max_prompt_chars: int = 1024_000  # 投影后正文总预算（硬上限）
     max_total_tool_chars: int = 60_000
+    fold_old_tool_messages: bool = True  # 折叠开关
+    fold_tool_min_chars: int = 500  # 低于改长度的工具不折叠
+    fold_keep_recent_groups: int = 1  # 最近几组完全不折叠
 
 
 class MessageGroup:
@@ -78,6 +82,17 @@ class MessageGroup:
         return result
 
 
+# 匹配 [doc_id#seq]
+_CITE_CHUNK_RE = re.compile(r"\[([A-Za-z0-9_.-]+#\d+)\]")
+
+# 匹配 [boss_db:名称]
+_CITE_BOSS_RE = re.compile(r"\[boss_db:([^\]]+)\]")
+
+_TOOL_CHUNK_RE = re.compile(r"doc_id:\s*([A-Za-z0-9_.-]+#\d+)")
+
+_TOOL_BOSS_RE = re.compile(r"【BOSS 数据｜([^】]+)】")
+
+
 def build_message(
     messages: list[ChatMessage], policy: HistoryPolicy
 ) -> list[ChatMessage]:
@@ -139,17 +154,56 @@ def build_message(
         for idx, m in enumerate(message_group)
         if idx == group_len - 1 or m.is_complete()
     ]
+
+    cited_chunk: set[str] = set()
+    cited_boss: set[str] = set()
+    for g in message_group[-policy.answer_turns - 1 :]:
+        for message in g.assistant_messages:
+            if message.content is not None:
+                cited_chunk.update(
+                    m.group(1) for m in _CITE_CHUNK_RE.finditer(message.content)
+                )
+                cited_boss.update(
+                    m.group(1).strip() for m in _CITE_BOSS_RE.finditer(message.content)
+                )
+
+    def _fold_tool_message(tool_message: ToolMessage) -> ToolMessage:
+        if len(tool_message.content) <= policy.fold_tool_min_chars:
+            return tool_message
+
+        tool_chunk = set(
+            m.group(1) for m in _TOOL_CHUNK_RE.finditer(tool_message.content)
+        )
+        tool_boss = set(
+            m.group(1).strip() for m in _TOOL_BOSS_RE.finditer(tool_message.content)
+        )
+        is_cite = bool(tool_chunk & cited_chunk or tool_boss & cited_boss)
+        if is_cite:
+            return tool_message
+        seg = sorted(tool_chunk) + sorted(tool_boss)
+        stub = f"已折叠的历史工具输出：{','.join(seg[:5]) + '等' if len(seg) > 0 else ''}，原文{len(tool_message.content)}个字符；如需核对原文细节请重新调用工具"
+        fold_message = tool_message.model_copy(update={"content": stub})
+
+        return fold_message
+
     # 倒序累积（最新在前），循环里用 reversed() —— list.reverse() 返回 None，
     # 直接对它迭代会得到 "'NoneType' object is not iterable"。
     # 最新的组也要 collect_tool_message()：本轮工具轮的 assistant + tool 就在这一组里，
     # 漏掉它就会拼出一个"声明了 tool_calls 却没有 tool 消息"的残缺组（provider 直接 400）。
 
     projected_group: list[MessageGroup] = []
-    for group in reversed(message_group[-policy.answer_turns - 1 :]):
+    for idx, group in enumerate(reversed(message_group[-policy.answer_turns - 1 :])):
         group.collect_tool_message(tool_messages)
         if projected_group and group.missing_tool_call_ids():
             # 残缺的旧组不进 payload，它之前的更旧组也就不必再看了
             break
+
+        if policy.fold_old_tool_messages and idx >= policy.fold_keep_recent_groups:
+            fold_tool_messages = [
+                _fold_tool_message(tool_message) for tool_message in group.tool_messages
+            ]
+            group.tool_messages = fold_tool_messages
+
         if projected_group and not fits(group):
             break
         projected_group.append(group)

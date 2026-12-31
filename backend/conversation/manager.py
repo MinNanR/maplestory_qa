@@ -6,7 +6,6 @@ from backend.config import settings
 from backend.models import ChatMessage
 
 
-
 class ConversationManager:
 
     def __init__(self):
@@ -15,6 +14,9 @@ class ConversationManager:
             answer_turns=settings.answer_turns_projection,
             max_prompt_chars=settings.max_prompt_chars,
             max_total_tool_chars=settings.max_tool_chars_projection,
+            fold_keep_recent_groups=settings.fold_keep_recent_groups,
+            fold_tool_min_chars=settings.fold_tool_min_chars,
+            fold_old_tool_messages=settings.fold_old_tool_messages,
         )
 
     def _get_or_create(self, conversation_id: str) -> list[ChatMessage]:
